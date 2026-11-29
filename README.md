@@ -58,9 +58,11 @@ Two engines can do the extracting and matching:
 
 - The **keyword engine** needs no model. It reads requirements from the headed bullet lists
   of a posting and looks for the technologies each one names. It is the default.
-- The **model engine** asks a language model (Gemini) and is used when an API key is
-  configured. If the model is unreachable or returns something unusable, the keyword engine
-  finishes the analysis and the report says so.
+- The **model engine** asks a language model and is used when one is configured: Gemini, a
+  second provider that speaks OpenAI's API (OpenAI, a local Ollama, a hosted gateway), or
+  both. With both, a call Gemini cannot answer (quota, outage, unusable JSON) goes to the
+  second, and the report names the model that answered. If none can answer, the keyword
+  engine finishes the analysis and the report says so.
 
 Whichever engine runs, its verdicts are only proposals. `EvidenceValidator` drops any cited
 resume line that does not exist and any GitHub fact that was never gathered, and a verdict
@@ -165,7 +167,9 @@ cd backend && dotnet run --project evals/ProofFit.Evals
 ```
 
 To evaluate the model engine, set `LLM_API_KEY` and add `-- --engine model`. When the daily
-quota runs out the run stops with the cases it finished and prints where to resume.
+quota runs out the run stops with the cases it finished and prints where to resume. To
+evaluate another provider instead, set `LLM_BASE_URL` (for a local Ollama,
+`http://localhost:11434/v1`) and `LLM_MODEL`, with `LLM_API_KEY` if it needs one.
 
 ### Reading requirements from a vacancy
 
@@ -247,6 +251,10 @@ anonymously.
 |---|---|
 | `Llm:ApiKey` | A Gemini API key. Turns on the model engine. |
 | `Llm:Model` | The model to call. Defaults to `gemini-3.5-flash`. |
+| `Llm:Fallback:BaseUrl` | A second provider's API root, for one that speaks OpenAI's chat completions: `https://api.openai.com/v1/`, or `http://localhost:11434/v1/` for Ollama. Asked when Gemini gives no usable answer, or alone when Gemini has no key. |
+| `Llm:Fallback:Model` | The second provider's model, such as `gpt-5-mini` or `qwen3:8b`. Needed with the address. |
+| `Llm:Fallback:ApiKey` | Its key, sent as a bearer token. A local server may need none. |
+| `Llm:Fallback:Provider` | Its name in traces: `openai` (the default), `ollama` and so on. |
 | `GitHub:Token` | A token with public read access. Raises the limit from 60 to 5,000 requests an hour. |
 | `ConnectionStrings:Default` | The database, as a connection string or a `postgres://` URL. |
 | `RateLimit:AnalysesPerTenMinutes` | Comparisons one client may start in ten minutes. Defaults to 10. |
@@ -375,7 +383,7 @@ backend/
       Analyses/              endpoints, background worker, runner
         Matching/            both engines, evidence validation, scoring, skill catalog
       GitHub/                profile scanner and its detection rules
-      Llm/                   the model interface and the Gemini client
+      Llm/                   the model interface, the Gemini and OpenAI-compatible clients, the fallback chain
   tests/ProofFit.Api.Tests/
   evals/                     labelled cases and the runner that scores an engine
 frontend/

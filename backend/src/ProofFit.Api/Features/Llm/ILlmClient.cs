@@ -5,14 +5,40 @@ namespace ProofFit.Api.Features.Llm;
 
 public class LlmOptions
 {
-    /// <summary>Empty means no model is configured and analyses use the keyword engine.</summary>
+    /// <summary>A Gemini API key. Empty leaves Gemini out.</summary>
     public string? ApiKey { get; set; }
 
     public string Model { get; set; } = "gemini-3.5-flash";
 
     public string BaseUrl { get; set; } = "https://generativelanguage.googleapis.com/v1beta/";
 
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
+    /// <summary>A second provider, asked when Gemini gives no usable answer, or alone when Gemini has no key.</summary>
+    public OpenAiCompatibleOptions Fallback { get; set; } = new();
+
+    public bool UsesGemini => !string.IsNullOrWhiteSpace(ApiKey);
+
+    /// <summary>False means no model is configured and analyses use the keyword engine.</summary>
+    public bool IsConfigured => UsesGemini || Fallback.IsConfigured;
+}
+
+/// <summary>
+/// Any provider that speaks OpenAI's chat completions API with JSON Schema output: OpenAI
+/// itself, a local Ollama, or a hosted gateway.
+/// </summary>
+public class OpenAiCompatibleOptions
+{
+    /// <summary>The API's root, ending in a slash: "https://api.openai.com/v1/" or "http://localhost:11434/v1/".</summary>
+    public string? BaseUrl { get; set; }
+
+    public string? Model { get; set; }
+
+    /// <summary>Sent as a bearer token. A local server may need none.</summary>
+    public string? ApiKey { get; set; }
+
+    /// <summary>The provider's name in traces, after OpenTelemetry's conventions: "openai", "ollama".</summary>
+    public string Provider { get; set; } = "openai";
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(Model);
 }
 
 /// <summary>
@@ -43,21 +69,21 @@ public interface ILlmClient
 /// </summary>
 public class LlmUsageRecorder
 {
-    private string? _model;
+    private readonly List<string> _models = [];
     private int _calls, _inputTokens, _outputTokens;
     private TimeSpan _duration;
 
     public void Record(string model, int inputTokens, int outputTokens, TimeSpan duration)
     {
-        _model = model;
+        if (!_models.Contains(model)) _models.Add(model);
         _calls++;
         _inputTokens += inputTokens;
         _outputTokens += outputTokens;
         _duration += duration;
     }
 
-    /// <summary>Null when the analysis made no model calls.</summary>
-    public LlmUsage? Summarise() => _model is null
+    /// <summary>Null when the analysis made no model calls. Models are listed in the order they answered.</summary>
+    public LlmUsage? Summarise() => _models.Count == 0
         ? null
-        : new LlmUsage(_model, _calls, _inputTokens, _outputTokens, (int)_duration.TotalMilliseconds);
+        : new LlmUsage(string.Join(" + ", _models), _calls, _inputTokens, _outputTokens, (int)_duration.TotalMilliseconds);
 }

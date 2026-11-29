@@ -46,7 +46,27 @@ builder.Services.AddHttpClient<GeminiClient>(client => client.Timeout = Timeout.
         resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
         resilience.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(150);
     });
-builder.Services.AddScoped<ILlmClient>(services => services.GetRequiredService<GeminiClient>());
+// A second provider, OpenAI or anything that speaks its API (Ollama, a gateway). A local
+// model can be slow, so one attempt may take longer than Gemini's.
+builder.Services.AddHttpClient<OpenAiCompatibleClient>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .AddStandardResilienceHandler(resilience =>
+    {
+        resilience.Retry.MaxRetryAttempts = 1;
+        resilience.AttemptTimeout.Timeout = TimeSpan.FromSeconds(120);
+        resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(240);
+        resilience.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(250);
+    });
+// Gemini first when it has a key, then the second provider when one is set.
+builder.Services.AddScoped<ILlmClient>(services =>
+{
+    var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<LlmOptions>>().Value;
+    var models = new List<ILlmClient>();
+    if (options.UsesGemini) models.Add(services.GetRequiredService<GeminiClient>());
+    if (options.Fallback.IsConfigured) models.Add(services.GetRequiredService<OpenAiCompatibleClient>());
+    // Resolved only when a model is configured; Gemini stands in should that ever change.
+    if (models.Count == 0) return services.GetRequiredService<GeminiClient>();
+    return models.Count == 1 ? models[0] : new ChainedLlmClient(models, services.GetRequiredService<ILogger<ChainedLlmClient>>());
+});
 builder.Services.AddScoped<LlmUsageRecorder>();
 
 // Analyses use the model when one is configured and the keyword engine otherwise. The
