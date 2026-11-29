@@ -58,6 +58,46 @@
         }
       }
     },
+    "/api/usage": {
+      "get": {
+        "tags": [
+          "Usage"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/resumes": {
       "post": {
         "tags": [
@@ -624,6 +664,28 @@
           }
         }
       },
+      "DayUsage": {
+        "required": [
+          "date",
+          "calls",
+          "failed"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "calls": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GitHubEvidence": {
         "required": [
           "login",
@@ -762,6 +824,21 @@
           "confirmed"
         ]
       },
+      "ModelUsage": {
+        "required": [
+          "model",
+          "figures"
+        ],
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/UsageFigures"
+          }
+        }
+      },
       "PastedResumeRequest": {
         "required": [
           "text"
@@ -773,6 +850,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PurposeUsage": {
+        "required": [
+          "purpose",
+          "figures"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/UsageFigures"
           }
         }
       },
@@ -990,6 +1082,93 @@
           }
         }
       },
+      "UsageFigures": {
+        "required": [
+          "calls",
+          "failed",
+          "fellBack",
+          "inputTokens",
+          "outputTokens",
+          "medianMs",
+          "p95Ms",
+          "estimatedCost"
+        ],
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fellBack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inputTokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "medianMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "p95Ms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "estimatedCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "UsageSummary": {
+        "required": [
+          "days",
+          "total",
+          "models",
+          "purposes",
+          "byDay"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "$ref": "#/components/schemas/UsageFigures"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelUsage"
+            }
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurposeUsage"
+            }
+          },
+          "byDay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayUsage"
+            }
+          }
+        }
+      },
       "VacancyDraftResponse": {
         "required": [
           "title",
@@ -1053,6 +1232,9 @@
   "tags": [
     {
       "name": "Analyses"
+    },
+    {
+      "name": "Usage"
     },
     {
       "name": "Resumes"

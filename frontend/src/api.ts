@@ -112,6 +112,14 @@ export function watchAnalysis(
   return () => events.close()
 }
 
+/** What the model engine did over recent days: calls, failures, fallbacks, tokens and time. */
+export type Usage = Schemas['UsageSummary']
+export type UsageFigures = Schemas['UsageFigures']
+
+export function getUsage(days: number): Promise<Usage> {
+  return send<Usage>(`/api/usage?days=${days}`, {})
+}
+
 /** True when the API is up and can reach its database. */
 export async function isServerReady(): Promise<boolean> {
   try {

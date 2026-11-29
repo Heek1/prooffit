@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 // load the upload form, and the start page does not load the report.
 const ComparePage = lazy(() => import('./pages/ComparePage.tsx').then((page) => ({ default: page.ComparePage })))
 const ReportPage = lazy(() => import('./pages/ReportPage.tsx').then((page) => ({ default: page.ReportPage })))
+const UsagePage = lazy(() => import('./pages/UsagePage.tsx').then((page) => ({ default: page.UsagePage })))
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ function Pages() {
         <Routes>
           <Route path="/" element={<ComparePage />} />
           <Route path="/analyses/:id" element={<ReportPage />} />
+          <Route path="/usage" element={<UsagePage />} />
           <Route path="*" element={<ComparePage />} />
         </Routes>
       </Suspense>
