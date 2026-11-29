@@ -32,6 +32,10 @@ public static class Telemetry
     public static readonly Counter<long> ModelFallbacks = Meter.CreateCounter<long>(
         "prooffit.model.fallbacks", unit: "{fallback}", description: "Model calls that failed and were replaced by the keyword engine.");
 
+    /// <summary>Times one model gave no usable answer and the next configured one was asked, by model.</summary>
+    public static readonly Counter<long> ProviderFallbacks = Meter.CreateCounter<long>(
+        "prooffit.model.provider_fallbacks", unit: "{fallback}", description: "Model calls that failed and were passed to the next configured model.");
+
     /// <summary>Tokens the model used, by direction ("input" or "output") and model.</summary>
     public static readonly Counter<long> ModelTokens = Meter.CreateCounter<long>(
         "gen_ai.client.token.usage", unit: "{token}", description: "Tokens sent to and received from the model.");

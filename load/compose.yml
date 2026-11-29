@@ -1,0 +1,26 @@
+# Added to docker-compose.yml for a load test (see load/prooffit.js). Every request comes from
+# the one k6 container, so the per-client limits that protect the demo are raised, and the
+# model and GitHub are left out so nothing outside this machine is called.
+
+services:
+  api:
+    environment:
+      RateLimit__UploadsPerMinute: "100000"
+      RateLimit__AnalysesPerTenMinutes: "100000"
+      Llm__ApiKey: ""
+      GitHub__Token: ""
+
+  # k6 reaches the page inside Compose's network, so no port on the host is needed or taken.
+  web:
+    ports: !reset []
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    working_dir: /work/load
+    # Paths here are relative to the project, the folder of docker-compose.yml.
+    volumes:
+      - .:/work:ro
+    command: run prooffit.js
+    depends_on:
+      - web

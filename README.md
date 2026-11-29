@@ -58,9 +58,11 @@ Two engines can do the extracting and matching:
 
 - The **keyword engine** needs no model. It reads requirements from the headed bullet lists
   of a posting and looks for the technologies each one names. It is the default.
-- The **model engine** asks a language model (Gemini) and is used when an API key is
-  configured. If the model is unreachable or returns something unusable, the keyword engine
-  finishes the analysis and the report says so.
+- The **model engine** asks a language model and is used when one is configured: Gemini, a
+  second provider that speaks OpenAI's API (OpenAI, a local Ollama, a hosted gateway), or
+  both. With both, a call Gemini cannot answer (quota, outage, unusable JSON) goes to the
+  second, and the report names the model that answered. If none can answer, the keyword
+  engine finishes the analysis and the report says so.
 
 Whichever engine runs, its verdicts are only proposals. `EvidenceValidator` drops any cited
 resume line that does not exist and any GitHub fact that was never gathered, and a verdict
@@ -165,7 +167,9 @@ cd backend && dotnet run --project evals/ProofFit.Evals
 ```
 
 To evaluate the model engine, set `LLM_API_KEY` and add `-- --engine model`. When the daily
-quota runs out the run stops with the cases it finished and prints where to resume.
+quota runs out the run stops with the cases it finished and prints where to resume. To
+evaluate another provider instead, set `LLM_BASE_URL` (for a local Ollama,
+`http://localhost:11434/v1`) and `LLM_MODEL`, with `LLM_API_KEY` if it needs one.
 
 ### Reading requirements from a vacancy
 
@@ -222,6 +226,22 @@ To run everything in containers instead, with the app on http://localhost:8080:
 docker compose up --build
 ```
 
+CI builds both images on every pull request and checks that the page and the API answer
+through the web server. Each commit to main publishes them to GitHub Container Registry as
+`ghcr.io/heek1/prooffit-api` and `ghcr.io/heek1/prooffit-web`, tagged `sha-<commit>` and
+`latest`.
+
+The demo's hosting is described in [`render.yaml`](render.yaml), a Render Blueprint: the API
+from its Dockerfile in Frankfurt, checked at `/health/ready` before a deploy goes live, and
+the page as a static site. Secrets (the database, the Gemini and GitHub keys) are declared
+there without values and are entered in Render. CI checks the file against Render's schema.
+
+Migrations are not applied by the running API in production. Each commit to main builds an
+EF Core migrations bundle in CI and applies it to the database once the tests pass, and
+Render deploys the commit only after its checks have passed, so new code always starts on a
+ready schema ([record 0011](docs/decisions/0011-migrations-run-before-deploy.md)). Locally and
+in Docker Compose the API still migrates on start.
+
 ## Configuration
 
 Everything is optional. With nothing set, analyses use the keyword engine and GitHub is read
@@ -231,6 +251,10 @@ anonymously.
 |---|---|
 | `Llm:ApiKey` | A Gemini API key. Turns on the model engine. |
 | `Llm:Model` | The model to call. Defaults to `gemini-3.5-flash`. |
+| `Llm:Fallback:BaseUrl` | A second provider's API root, for one that speaks OpenAI's chat completions: `https://api.openai.com/v1/`, or `http://localhost:11434/v1/` for Ollama. Asked when Gemini gives no usable answer, or alone when Gemini has no key. |
+| `Llm:Fallback:Model` | The second provider's model, such as `gpt-5-mini` or `qwen3:8b`. Needed with the address. |
+| `Llm:Fallback:ApiKey` | Its key, sent as a bearer token. A local server may need none. |
+| `Llm:Fallback:Provider` | Its name in traces: `openai` (the default), `ollama` and so on. |
 | `GitHub:Token` | A token with public read access. Raises the limit from 60 to 5,000 requests an hour. |
 | `ConnectionStrings:Default` | The database, as a connection string or a `postgres://` URL. |
 | `RateLimit:AnalysesPerTenMinutes` | Comparisons one client may start in ten minutes. Defaults to 10. |
@@ -260,6 +284,11 @@ The guarantees about evidence are also checked as properties (FsCheck): matcher 
 generated to be as wrong as a model can be, with invented ids, line numbers outside the resume
 and facts that were never gathered, and every verdict must still cite evidence that exists.
 
+Architecture tests (NetArchTest) keep dependencies pointing one way: the domain uses nothing
+else in the API, storage uses no feature, the matching core knows nothing of the database, the
+web or Gemini (only the model interface), and resumes, vacancies and the model client stand
+alone. GitHub reuses the skill catalogue but not the analysis pipeline.
+
 ```bash
 cd backend && dotnet test
 ```
@@ -271,6 +300,10 @@ badge above current. To see it locally:
 ```bash
 cd backend && dotnet tool restore && dotnet test --collect:"XPlat Code Coverage" --results-directory TestResults
 ```
+
+The frontend's tests cover the report's logic as plain functions, and its components with
+Testing Library in jsdom: the requirement list with its verdicts and quoted evidence, editing
+requirements and comparing again, and deleting a report after a confirmation.
 
 ```bash
 cd frontend && npm run lint && npm test && npm run build
@@ -285,6 +318,35 @@ inside the browser, so they need no backend.
 ```bash
 cd frontend && npx playwright install chromium && npm run e2e
 ```
+
+### Load
+
+A k6 script ([`load/prooffit.js`](load/prooffit.js)) plays visitors arriving at a steady rate. Each
+uploads the sample resume, saves a vacancy (different each time, so no earlier report is
+reused), starts a comparison and polls until the report is ready. It runs against the Docker
+Compose stack, through the web server, with the keyword engine, so it measures the API, the
+queue and PostgreSQL rather than a hosted model. The results below are three-minute runs on a
+16-core desktop under Docker Desktop.
+
+| Peak rate | Requests | Failed | Upload p95 | Start p95 | Report ready, median / p95 |
+|---|---|---|---|---|---|
+| 60 comparisons a second | 36,027 | 0 | 10 ms | 11 ms | 111 ms / 127 ms |
+| 200 comparisons a second | 284,206 | 0 | 7 ms | 8 ms | 113 ms / 3.0 s |
+
+One instance completes about 130 comparisons a second, two at a time. Past that they wait in
+the queue, which shows as the longer p95 at 200 a second, while the requests themselves stay
+fast. Two at a time is deliberate: with the model engine each comparison spends model quota,
+and a second instance (record 0010) adds capacity. The first 200-a-second run found that
+nginx opened a new connection to the API for every request and ran out of local ports (35% of
+requests answered 502); it now keeps connections to the API open and reuses them.
+
+```bash
+docker compose -f docker-compose.yml -f load/compose.yml up -d --build
+docker compose -f docker-compose.yml -f load/compose.yml run --rm -e PEAK=60 k6
+```
+
+The second file raises the per-client rate limits, since every request comes from one
+container, and leaves out the model and GitHub. Never point the script at the public demo.
 
 ## API
 
@@ -321,7 +383,7 @@ backend/
       Analyses/              endpoints, background worker, runner
         Matching/            both engines, evidence validation, scoring, skill catalog
       GitHub/                profile scanner and its detection rules
-      Llm/                   the model interface and the Gemini client
+      Llm/                   the model interface, the Gemini and OpenAI-compatible clients, the fallback chain
   tests/ProofFit.Api.Tests/
   evals/                     labelled cases and the runner that scores an engine
 frontend/

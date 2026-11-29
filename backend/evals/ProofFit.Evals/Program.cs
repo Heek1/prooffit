@@ -2,6 +2,8 @@
 //
 //   dotnet run --project evals/ProofFit.Evals                          keyword engine
 //   dotnet run --project evals/ProofFit.Evals -- --engine model        model engine (needs LLM_API_KEY)
+//     with LLM_BASE_URL and LLM_MODEL set, the model is any API that speaks OpenAI's chat
+//     completions, such as a local Ollama at http://localhost:11434/v1
 //   dotnet run --project evals/ProofFit.Evals -- --min-accuracy 0.6    fail when accuracy drops below 60%
 //   dotnet run --project evals/ProofFit.Evals -- --from 10             start at the case file named 10-...
 //   dotnet run --project evals/ProofFit.Evals -- --only 05,13,21       run only the case files named 05-..., 13-... and 21-...
@@ -44,15 +46,31 @@ switch (engine)
         break;
     case "model":
         var apiKey = Environment.GetEnvironmentVariable("LLM_API_KEY");
-        if (string.IsNullOrWhiteSpace(apiKey))
+        var model = Environment.GetEnvironmentVariable("LLM_MODEL");
+        var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+        // LLM_BASE_URL points at any API that speaks OpenAI's chat completions (OpenAI, a
+        // local Ollama); without it the model is Gemini.
+        if (Environment.GetEnvironmentVariable("LLM_BASE_URL") is { Length: > 0 } baseUrl)
         {
-            Console.Error.WriteLine("Set LLM_API_KEY to evaluate the model engine.");
-            return 2;
+            if (string.IsNullOrWhiteSpace(model))
+            {
+                Console.Error.WriteLine("Set LLM_MODEL to the model to ask at LLM_BASE_URL.");
+                return 2;
+            }
+            var fallback = new OpenAiCompatibleOptions { BaseUrl = baseUrl.TrimEnd('/') + "/", Model = model, ApiKey = apiKey };
+            llm = new OpenAiCompatibleClient(http, Options.Create(new LlmOptions { Fallback = fallback }), new LlmUsageRecorder(), NullLogger<OpenAiCompatibleClient>.Instance);
         }
-        var options = new LlmOptions { ApiKey = apiKey };
-        if (Environment.GetEnvironmentVariable("LLM_MODEL") is { Length: > 0 } model) options.Model = model;
-        var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        llm = new GeminiClient(http, Options.Create(options), new LlmUsageRecorder(), NullLogger<GeminiClient>.Instance);
+        else
+        {
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                Console.Error.WriteLine("Set LLM_API_KEY to evaluate the model engine.");
+                return 2;
+            }
+            var options = new LlmOptions { ApiKey = apiKey };
+            if (!string.IsNullOrWhiteSpace(model)) options.Model = model;
+            llm = new GeminiClient(http, Options.Create(options), new LlmUsageRecorder(), NullLogger<GeminiClient>.Instance);
+        }
         matcher = new LlmRequirementMatcher(llm);
         break;
     default:
