@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deleteAnalysis, type Analysis, type AnalysisResult } from '../api.ts'
 import { DocumentText } from '../components/DocumentText.tsx'
 import { EvidenceThreads } from '../components/EvidenceThreads.tsx'
 import { GitHubPanel } from '../components/GitHubPanel.tsx'
 import { Notice, PageShell } from '../components/PageShell.tsx'
+import { PinnedSummary } from '../components/PinnedSummary.tsx'
 import { ProgressSteps } from '../components/ProgressSteps.tsx'
 import { ProofBar } from '../components/ProofBar.tsx'
 import { RequirementEditor } from '../components/RequirementEditor.tsx'
@@ -96,6 +97,7 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
   }
 
   const [editing, setEditing] = useState(false)
+  const heading = useRef<HTMLElement>(null)
 
   // Keeps the score in the list of recent comparisons on the start page.
   useEffect(() => {
@@ -104,7 +106,8 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
 
   return (
     <>
-      <header className="max-w-4xl">
+      <PinnedSummary requirements={result.requirements} score={result.score} heading={heading} />
+      <header ref={heading} className="max-w-4xl">
         <p className="font-medium">{analysis.vacancy.title}</p>
         <h1
           aria-label={headline(result.requirements)}
