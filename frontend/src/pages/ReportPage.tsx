@@ -309,7 +309,7 @@ export function Lifetime({ analysis }: { analysis: Pick<Analysis, 'id' | 'expire
             type="button"
             onClick={() => void remove()}
             disabled={step === 'deleting'}
-            className="cursor-pointer rounded-sm border border-fail px-3 py-1 font-medium text-fail hover:bg-fail hover:text-white disabled:opacity-60"
+            className="cursor-pointer rounded-sm border border-fail px-3 py-1 font-medium text-fail hover:bg-fail hover:text-sheet disabled:opacity-60"
           >
             {step === 'deleting' ? 'Deleting…' : 'Delete'}
           </button>
