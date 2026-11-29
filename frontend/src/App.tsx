@@ -7,6 +7,8 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 const ComparePage = lazy(() => import('./pages/ComparePage.tsx').then((page) => ({ default: page.ComparePage })))
 const ReportPage = lazy(() => import('./pages/ReportPage.tsx').then((page) => ({ default: page.ReportPage })))
 const UsagePage = lazy(() => import('./pages/UsagePage.tsx').then((page) => ({ default: page.UsagePage })))
+const SeveralPage = lazy(() => import('./pages/SeveralPage.tsx').then((page) => ({ default: page.SeveralPage })))
+const ShortlistPage = lazy(() => import('./pages/ShortlistPage.tsx').then((page) => ({ default: page.ShortlistPage })))
 
 export default function App() {
   return (
@@ -26,6 +28,8 @@ function Pages() {
           <Route path="/" element={<ComparePage />} />
           <Route path="/analyses/:id" element={<ReportPage />} />
           <Route path="/usage" element={<UsagePage />} />
+          <Route path="/several" element={<SeveralPage />} />
+          <Route path="/shortlist" element={<ShortlistPage />} />
           <Route path="*" element={<ComparePage />} />
         </Routes>
       </Suspense>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ApiError, vacancyFromUrl } from '../api.ts'
 import { VACANCY_TEXT_MAX_LENGTH, VACANCY_TITLE_LENGTH } from '../limits.ts'
 import { ErrorList, Sheet } from './Sheet.tsx'
@@ -8,16 +8,22 @@ export type VacancyDraft = { title: string; text: string }
 type VacancySheetProps = {
   draft: VacancyDraft
   onChange: (draft: VacancyDraft) => void
+  /** "Vacancy" unless several are written on one page. */
+  title?: string
+  action?: ReactNode
 }
 
 const field =
   'mt-1 block w-full rounded-sm border border-field bg-input px-3 py-2 text-base font-normal hover:border-ink'
 
 /** The vacancy being written. It is saved when the comparison starts, not before. */
-export function VacancySheet({ draft, onChange }: VacancySheetProps) {
+export function VacancySheet({ draft, onChange, title = 'Vacancy', action }: VacancySheetProps) {
+  // Several sheets can share a page, so each names its own fields.
+  const id = useId()
+
   return (
-    <Sheet title="Vacancy">
-      <LinkReader onRead={onChange} current={draft} />
+    <Sheet title={title} action={action}>
+      <LinkReader onRead={onChange} current={draft} id={`${id}-url`} />
 
       <label className="mt-4 block text-sm font-medium">
         Job title
@@ -30,22 +36,22 @@ export function VacancySheet({ draft, onChange }: VacancySheetProps) {
       </label>
 
       {/* The hint sits outside the label so it is read as a description, not as the name. */}
-      <label htmlFor="vacancy-text" className="mt-4 block text-sm font-medium">
+      <label htmlFor={`${id}-text`} className="mt-4 block text-sm font-medium">
         Vacancy text
       </label>
-      <p id="vacancy-hint" className="text-sm text-ink-soft">
+      <p id={`${id}-hint`} className="text-sm text-ink-soft">
         Paste the whole posting: responsibilities, requirements, nice-to-haves.
       </p>
       <textarea
-        id="vacancy-text"
+        id={`${id}-text`}
         value={draft.text}
         onChange={(event) => onChange({ ...draft, text: event.target.value })}
         maxLength={VACANCY_TEXT_MAX_LENGTH}
         rows={11}
-        aria-describedby="vacancy-hint vacancy-length"
+        aria-describedby={`${id}-hint ${id}-length`}
         className={`${field} resize-y font-serif leading-relaxed`}
       />
-      <p id="vacancy-length" className="mt-2 text-sm text-ink-soft tabular-nums">
+      <p id={`${id}-length`} className="mt-2 text-sm text-ink-soft tabular-nums">
         {draft.text.length.toLocaleString('en')} of {VACANCY_TEXT_MAX_LENGTH.toLocaleString('en')} characters
       </p>
     </Sheet>
@@ -56,7 +62,7 @@ export function VacancySheet({ draft, onChange }: VacancySheetProps) {
  * Fills the title and text from a posting's link. Not a form of its own: the sheet sits inside
  * the page's comparison form, and a form inside a form would submit that one instead.
  */
-function LinkReader({ current, onRead }: { current: VacancyDraft; onRead: (draft: VacancyDraft) => void }) {
+function LinkReader({ current, onRead, id }: { current: VacancyDraft; onRead: (draft: VacancyDraft) => void; id: string }) {
   const [url, setUrl] = useState('')
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
@@ -85,12 +91,12 @@ function LinkReader({ current, onRead }: { current: VacancyDraft; onRead: (draft
 
   return (
     <div>
-      <label htmlFor="vacancy-url" className="block text-sm font-medium">
+      <label htmlFor={id} className="block text-sm font-medium">
         Link to the posting <span className="font-normal text-ink-soft">(optional)</span>
       </label>
       <div className="mt-1 flex gap-2">
         <input
-          id="vacancy-url"
+          id={id}
           type="url"
           inputMode="url"
           placeholder="https://"

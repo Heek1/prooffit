@@ -140,6 +140,13 @@ export function ComparePage() {
 
         <form id="own" onSubmit={compare} noValidate className="mt-20 scroll-mt-8">
           <h2 className="text-3xl font-medium tracking-tight">Compare your own resume</h2>
+          <p className="mt-2 text-ink-soft">
+            Choosing between several vacancies?{' '}
+            <Link to="/several" className="font-medium text-ink underline underline-offset-4 hover:decoration-2">
+              Compare one resume with up to five
+            </Link>
+            .
+          </p>
           <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
             <ResumeSheet resume={resume} onChange={setResume} />
             <VacancySheet draft={vacancy} onChange={setVacancy} />
