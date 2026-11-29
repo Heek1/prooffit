@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using ProofFit.Api.Domain;
+using ProofFit.Api.Features.Usage;
 
 namespace ProofFit.Api.Features.Llm;
 
@@ -65,21 +66,49 @@ public interface ILlmClient
 
 /// <summary>
 /// Adds up the model calls made while one analysis runs, so its report can say what it
-/// cost. One instance per analysis (scoped).
+/// cost, and passes each call, failed ones included, to the log of all calls when there is
+/// one. One instance per analysis (scoped).
 /// </summary>
-public class LlmUsageRecorder
+public class LlmUsageRecorder(ModelCallLog? log = null)
 {
     private readonly List<string> _models = [];
     private int _calls, _inputTokens, _outputTokens;
     private TimeSpan _duration;
 
-    public void Record(string model, int inputTokens, int outputTokens, TimeSpan duration)
+    // The purpose of the last call that failed. The next call for the same purpose is a
+    // fallback: the chain asking the next model, within this one analysis.
+    private string? _failedPurpose;
+
+    public void Record(string model, string purpose, int inputTokens, int outputTokens, TimeSpan duration)
     {
         if (!_models.Contains(model)) _models.Add(model);
         _calls++;
         _inputTokens += inputTokens;
         _outputTokens += outputTokens;
         _duration += duration;
+        Log(model, purpose, succeeded: true, inputTokens, outputTokens, duration);
+    }
+
+    /// <summary>A call that gave no usable answer. It costs no tokens the report counts, but it took time.</summary>
+    public void RecordFailure(string model, string purpose, TimeSpan duration) =>
+        Log(model, purpose, succeeded: false, 0, 0, duration);
+
+    private void Log(string model, string purpose, bool succeeded, int inputTokens, int outputTokens, TimeSpan duration)
+    {
+        var fellBack = _failedPurpose == purpose;
+        _failedPurpose = succeeded ? null : purpose;
+        log?.Add(new ModelCall
+        {
+            Id = Guid.CreateVersion7(),
+            At = Timestamp.Now(),
+            Model = model,
+            Purpose = purpose,
+            Succeeded = succeeded,
+            FellBack = fellBack,
+            InputTokens = inputTokens,
+            OutputTokens = outputTokens,
+            DurationMs = (int)duration.TotalMilliseconds,
+        });
     }
 
     /// <summary>Null when the analysis made no model calls. Models are listed in the order they answered.</summary>

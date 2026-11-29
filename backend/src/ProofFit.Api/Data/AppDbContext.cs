@@ -11,9 +11,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Vacancy> Vacancies => Set<Vacancy>();
     public DbSet<Analysis> Analyses => Set<Analysis>();
     public DbSet<GitHubProfile> GitHubProfiles => Set<GitHubProfile>();
+    public DbSet<ModelCall> ModelCalls => Set<ModelCall>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ModelCall>(call =>
+        {
+            call.Property(c => c.Model).HasMaxLength(100);
+            call.Property(c => c.Purpose).HasMaxLength(30);
+            // The usage page reads a window of recent days; retention deletes by age.
+            call.HasIndex(c => c.At);
+        });
+
         modelBuilder.Entity<Resume>().Property(r => r.FileName).HasMaxLength(Limits.FileNameLength);
         modelBuilder.Entity<Vacancy>().Property(v => v.Title).HasMaxLength(Limits.VacancyTitleLength);
 

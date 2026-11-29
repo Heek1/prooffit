@@ -156,9 +156,9 @@ public class ChainedLlmClientTests
     public void Usage_names_every_model_that_answered()
     {
         var usage = new LlmUsageRecorder();
-        usage.Record("gemini", 10, 2, TimeSpan.FromSeconds(1));
-        usage.Record("gpt", 20, 3, TimeSpan.FromSeconds(2));
-        usage.Record("gpt", 20, 3, TimeSpan.FromSeconds(2));
+        usage.Record("gemini", "match", 10, 2, TimeSpan.FromSeconds(1));
+        usage.Record("gpt", "match", 20, 3, TimeSpan.FromSeconds(2));
+        usage.Record("gpt", "match", 20, 3, TimeSpan.FromSeconds(2));
 
         Assert.Equal(new LlmUsage("gemini + gpt", 3, 50, 8, 5000), usage.Summarise());
     }

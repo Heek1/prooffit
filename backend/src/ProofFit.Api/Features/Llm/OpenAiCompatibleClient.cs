@@ -21,6 +21,20 @@ public class OpenAiCompatibleClient(
 
     public async Task<T> GenerateAsync<T>(LlmPrompt prompt, CancellationToken ct)
     {
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            return await AskAsync<T>(prompt, ct);
+        }
+        catch (LlmUnavailableException)
+        {
+            usage.RecordFailure(Model, prompt.Purpose, Stopwatch.GetElapsedTime(started));
+            throw;
+        }
+    }
+
+    private async Task<T> AskAsync<T>(LlmPrompt prompt, CancellationToken ct)
+    {
         var request = new HttpRequestMessage(HttpMethod.Post, $"{Settings.BaseUrl}chat/completions")
         {
             Content = JsonContent.Create(new
@@ -73,7 +87,7 @@ public class OpenAiCompatibleClient(
         }
 
         var (inputTokens, outputTokens) = (response?.Usage?.PromptTokens ?? 0, response?.Usage?.CompletionTokens ?? 0);
-        usage.Record(Model, inputTokens, outputTokens, Stopwatch.GetElapsedTime(started));
+        usage.Record(Model, prompt.Purpose, inputTokens, outputTokens, Stopwatch.GetElapsedTime(started));
         activity?.SetTag("gen_ai.usage.input_tokens", inputTokens);
         activity?.SetTag("gen_ai.usage.output_tokens", outputTokens);
         Telemetry.ModelTokens.Add(inputTokens, new("gen_ai.token.type", "input"), new("gen_ai.request.model", Model));

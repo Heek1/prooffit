@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ProofFit.Api.Domain;
+using System.Net.Http.Json;
 using ProofFit.Api.Features.Llm;
+using ProofFit.Api.Features.Usage;
 
 namespace ProofFit.Api.Tests.Llm;
 
@@ -191,17 +193,54 @@ public class AnalysisWithModelTests(ApiFactory factory)
         Assert.NotNull(analysis.Result!.EngineNote);
     }
 
+    [Fact]
+    public async Task Every_call_is_kept_for_the_usage_page_with_failures_and_fallbacks()
+    {
+        _gemini.Refuse = true;
+        _second.ExtractAnswer = """{ "requirements": [{ "text": "Docker", "importance": "must", "line": 4 }] }""";
+        _second.MatchAnswer = """
+            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "evidence": [{ "line": 2, "quote": "Docker" }], "gitHubFacts": [] }] }
+            """;
+        // Names of their own, so calls from the other tests in this database do not count here.
+        var client = WithModel(gemini: true, second: true, geminiModel: "gemini-usage", secondModel: "gpt-usage");
+
+        await client.AnalyseAsync(Resume("the usage test"), Vacancy);
+
+        // Calls are stored in the background, a moment after the analysis.
+        UsageSummary? summary = null;
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            summary = await client.GetFromJsonAsync<UsageSummary>("/api/usage?days=1", ApiJson.Options);
+            if (summary!.Models.Count(m => m.Model.EndsWith("-usage", StringComparison.Ordinal)) == 2) break;
+            await Task.Delay(100);
+        }
+
+        var gemini = summary!.Models.Single(m => m.Model == "gemini-usage").Figures;
+        var second = summary.Models.Single(m => m.Model == "gpt-usage").Figures;
+        Assert.Equal((2, 2, 0, 0L), (gemini.Calls, gemini.Failed, gemini.FellBack, gemini.InputTokens));
+        Assert.Equal((2, 0, 2), (second.Calls, second.Failed, second.FellBack));
+        Assert.True(second.InputTokens > 0);
+    }
+
+    [Fact]
+    public async Task The_usage_page_covers_one_to_thirty_days()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/usage?days=31");
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     private readonly StubOpenAi _second = new();
 
-    private HttpClient WithModel(bool gemini = true, bool second = false) => factory
+    private HttpClient WithModel(bool gemini = true, bool second = false, string geminiModel = "gemini-test", string secondModel = "gpt-test") => factory
         .WithWebHostBuilder(builder =>
         {
             if (gemini) builder.UseSetting("Llm:ApiKey", "test-key");
-            builder.UseSetting("Llm:Model", "gemini-test");
+            builder.UseSetting("Llm:Model", geminiModel);
             if (second)
             {
                 builder.UseSetting("Llm:Fallback:BaseUrl", "https://api.example.test/v1/");
-                builder.UseSetting("Llm:Fallback:Model", "gpt-test");
+                builder.UseSetting("Llm:Fallback:Model", secondModel);
             }
             builder.ConfigureTestServices(services =>
             {

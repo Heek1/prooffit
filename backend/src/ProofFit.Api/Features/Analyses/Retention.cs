@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ProofFit.Api.Data;
 using ProofFit.Api.Domain;
+using ProofFit.Api.Features.Usage;
 
 namespace ProofFit.Api.Features.Analyses;
 
@@ -27,6 +28,10 @@ public class RetentionCleaner(AppDbContext db)
         return removed;
     }
 
+    /// <summary>Deletes records of model calls made before the cutoff. Returns how many went.</summary>
+    public Task<int> DeleteOldModelCallsAsync(DateTimeOffset cutoff, CancellationToken ct) =>
+        db.ModelCalls.Where(c => c.At < cutoff).ExecuteDeleteAsync(ct);
+
     /// <summary>Deletes one comparison now, with its documents. False when it does not exist.</summary>
     public async Task<bool> DeleteAsync(Guid analysisId, CancellationToken ct)
     {
@@ -50,7 +55,8 @@ public class RetentionCleaner(AppDbContext db)
 
 /// <summary>Runs the cleanup once an hour for as long as the application is up.</summary>
 public sealed class RetentionWorker(
-    IServiceScopeFactory scopes, IOptions<RetentionOptions> options, ILogger<RetentionWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, IOptions<RetentionOptions> options, IOptions<UsageOptions> usage, ILogger<RetentionWorker> logger)
+    : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
 
@@ -62,9 +68,10 @@ public sealed class RetentionWorker(
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                var removed = await scope.ServiceProvider.GetRequiredService<RetentionCleaner>()
-                    .DeleteExpiredAsync(Timestamp.Now() - options.Value.Lifetime, stoppingToken);
+                var cleaner = scope.ServiceProvider.GetRequiredService<RetentionCleaner>();
+                var removed = await cleaner.DeleteExpiredAsync(Timestamp.Now() - options.Value.Lifetime, stoppingToken);
                 if (removed > 0) logger.LogInformation("Deleted {Count} expired comparisons", removed);
+                await cleaner.DeleteOldModelCallsAsync(Timestamp.Now() - usage.Value.Keep, stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
