@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ProofFit.Api.Features.GitHub;
+using ProofFit.Api.Features.Vacancies;
 using ProofFit.Api.Tests.GitHub;
+using ProofFit.Api.Tests.Vacancies;
 using Testcontainers.PostgreSql;
 
 namespace ProofFit.Api.Tests;
@@ -38,8 +40,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimit:AnalysesPerTenMinutes", "100000");
 
         builder.ConfigureTestServices(services =>
-            services.AddHttpClient<GitHubClient>().ConfigurePrimaryHttpMessageHandler(() => GitHub));
+        {
+            services.AddHttpClient<GitHubClient>().ConfigurePrimaryHttpMessageHandler(() => GitHub);
+            services.AddHttpClient<VacancyPageFetcher>().ConfigurePrimaryHttpMessageHandler(() => Pages);
+        });
     }
+
+    /// <summary>The web pages the API sees when it reads a vacancy from a link.</summary>
+    public StubPages Pages { get; } = new();
 }
 
 [CollectionDefinition(Name)]
