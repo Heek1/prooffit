@@ -1,11 +1,12 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using ProofFit.Api.Domain;
 using ProofFit.Api.Features.Llm;
 
 namespace ProofFit.Api.Features.Analyses.Matching;
 
 /// <summary>Asks a language model what a posting requires. Handles prose and unusual layouts the keyword extractor cannot.</summary>
-public class LlmRequirementExtractor(ILlmClient llm) : IRequirementExtractor
+public partial class LlmRequirementExtractor(ILlmClient llm) : IRequirementExtractor
 {
     public const int MaxRequirements = 40;
 
@@ -53,15 +54,24 @@ public class LlmRequirementExtractor(ILlmClient llm) : IRequirementExtractor
         // The schema constrains the model, but nothing guarantees it was obeyed, so every
         // field is checked again here.
         return (answer.Requirements ?? [])
+            .Select(item => item with { Text = WithoutListMarker(item.Text) })
             .Where(item => !string.IsNullOrWhiteSpace(item.Text))
             .Select(item => new ExtractedRequirement(
-                item.Text!.Trim(),
+                item.Text!,
                 item.Importance == "nice" ? Importance.NiceToHave : Importance.MustHave,
                 item.Line is { } line && vacancy.HasContent(line) ? line : null))
             .DistinctBy(requirement => requirement.Text, StringComparer.OrdinalIgnoreCase)
             .Take(MaxRequirements)
             .ToList();
     }
+
+    // A bullet or number copied from the posting along with the requirement: "- Docker",
+    // "• React", "2. Kafka". Smaller models do this; the requirement is what follows.
+    private static string? WithoutListMarker(string? text) =>
+        text is null ? null : ListMarker().Replace(text.Trim(), "").Trim();
+
+    [GeneratedRegex(@"^(?:[-–—•*·]+|\d{1,2}[.)])\s*")]
+    private static partial Regex ListMarker();
 
     private record Answer(List<Item>? Requirements);
 

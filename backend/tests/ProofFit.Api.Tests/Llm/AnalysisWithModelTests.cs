@@ -143,13 +143,71 @@ public class AnalysisWithModelTests(ApiFactory factory)
         Assert.Null(retried.Result!.EngineNote);
     }
 
-    private HttpClient WithModel() => factory
+    [Fact]
+    public async Task The_second_provider_answers_when_gemini_cannot()
+    {
+        _gemini.Refuse = true;
+        _second.ExtractAnswer = """{ "requirements": [{ "text": "Docker", "importance": "must", "line": 4 }] }""";
+        _second.MatchAnswer = """
+            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "resumeLines": [2], "gitHubFacts": [] }] }
+            """;
+
+        var analysis = await WithModel(gemini: true, second: true).AnalyseAsync(Resume("the second provider test"), Vacancy);
+
+        // Both calls went to Gemini first, then to the second provider, and the report is the model's.
+        Assert.Equal(2, _gemini.Requests.Count);
+        Assert.Equal(2, _second.Requests.Count);
+        Assert.Equal("gpt-test", analysis.Engine);
+        var result = analysis.Result!;
+        Assert.Null(result.EngineNote);
+        Assert.Equal(MatchStatus.Confirmed, Assert.Single(result.Requirements).Status);
+        Assert.Equal(("gpt-test", 2), (result.Usage!.Model, result.Usage.Calls));
+    }
+
+    [Fact]
+    public async Task The_second_provider_alone_turns_the_model_engine_on()
+    {
+        _second.ExtractAnswer = """{ "requirements": [{ "text": "Docker", "importance": "must", "line": 4 }] }""";
+        _second.MatchAnswer = """
+            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "resumeLines": [2], "gitHubFacts": [] }] }
+            """;
+
+        var analysis = await WithModel(gemini: false, second: true).AnalyseAsync(Resume("the local model test"), Vacancy);
+
+        Assert.Equal("gpt-test", analysis.Engine);
+        Assert.Empty(_gemini.Requests);
+        Assert.Equal(2, _second.Requests.Count);
+    }
+
+    [Fact]
+    public async Task The_keyword_engine_steps_in_when_every_provider_fails()
+    {
+        _gemini.Refuse = true;
+        _second.Refuse = true;
+
+        var analysis = await WithModel(gemini: true, second: true).AnalyseAsync(Resume("the double outage test"), Vacancy);
+
+        Assert.Equal("keyword", analysis.Engine);
+        Assert.NotNull(analysis.Result!.EngineNote);
+    }
+
+    private readonly StubOpenAi _second = new();
+
+    private HttpClient WithModel(bool gemini = true, bool second = false) => factory
         .WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Llm:ApiKey", "test-key");
+            if (gemini) builder.UseSetting("Llm:ApiKey", "test-key");
             builder.UseSetting("Llm:Model", "gemini-test");
+            if (second)
+            {
+                builder.UseSetting("Llm:Fallback:BaseUrl", "https://api.example.test/v1/");
+                builder.UseSetting("Llm:Fallback:Model", "gpt-test");
+            }
             builder.ConfigureTestServices(services =>
-                services.AddHttpClient<GeminiClient>().ConfigurePrimaryHttpMessageHandler(() => _gemini));
+            {
+                services.AddHttpClient<GeminiClient>().ConfigurePrimaryHttpMessageHandler(() => _gemini);
+                services.AddHttpClient<OpenAiCompatibleClient>().ConfigurePrimaryHttpMessageHandler(() => _second);
+            });
         })
         .CreateClient();
 }

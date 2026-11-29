@@ -61,6 +61,23 @@ public class LlmRequirementExtractorTests
     }
 
     [Fact]
+    public async Task Drops_the_list_marker_a_model_copied_from_the_posting()
+    {
+        // Smaller models copy the bullet or number along with the requirement.
+        var requirements = await Extract("""
+            { "requirements": [
+                { "text": "- ASP.NET Core", "importance": "must", "line": 2 },
+                { "text": "• React", "importance": "must", "line": 3 },
+                { "text": "2. Docker", "importance": "must", "line": 4 },
+                { "text": "C# 12", "importance": "must", "line": 2 },
+                { "text": "-", "importance": "must", "line": 2 }
+            ] }
+            """);
+
+        Assert.Equal(["ASP.NET Core", "React", "Docker", "C# 12"], requirements.Select(r => r.Text));
+    }
+
+    [Fact]
     public async Task Returns_nothing_when_the_answer_has_no_list()
     {
         Assert.Empty(await Extract("{}"));
