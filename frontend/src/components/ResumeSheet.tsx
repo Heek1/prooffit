@@ -12,7 +12,7 @@ type ResumeSheetProps = {
 // The server decides the format from the file's content; this only filters the picker.
 const ACCEPTED = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
-const field = 'block w-full rounded-sm border border-field bg-white px-3 py-2 text-base font-normal hover:border-ink'
+const field = 'block w-full rounded-sm border border-field bg-input px-3 py-2 text-base font-normal hover:border-ink'
 
 export function ResumeSheet({ resume, onChange }: ResumeSheetProps) {
   const [pasting, setPasting] = useState(false)

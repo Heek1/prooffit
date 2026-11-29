@@ -16,7 +16,7 @@ type RequirementEditorProps = {
   onCancel: () => void
 }
 
-const field = 'block w-full rounded-sm border border-field bg-white px-3 py-2 hover:border-ink'
+const field = 'block w-full rounded-sm border border-field bg-input px-3 py-2 hover:border-ink'
 
 /**
  * Lets the user correct how the vacancy was read: reword, drop, add, or change whether a
@@ -88,7 +88,7 @@ export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCa
               value={draft.importance}
               onChange={(event) => update(draft.key, { importance: event.target.value as Importance })}
               aria-label={`Importance of requirement ${index + 1}`}
-              className="rounded-sm border border-field bg-white px-2 py-2 text-sm hover:border-ink"
+              className="rounded-sm border border-field bg-input px-2 py-2 text-sm hover:border-ink"
             >
               <option value="mustHave">Must have</option>
               <option value="niceToHave">Nice to have</option>

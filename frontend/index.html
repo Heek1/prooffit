@@ -8,7 +8,10 @@
       name="description"
       content="ProofFit checks each requirement of a vacancy against a line in your resume."
     />
-    <meta name="theme-color" content="#e4e8ef" />
+    <meta name="theme-color" content="#e4e8ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1422" media="(prefers-color-scheme: dark)" />
+    <!-- Before anything is drawn, so a chosen dark theme does not flash light first. -->
+    <script src="/theme.js"></script>
     <meta property="og:title" content="ProofFit: does your resume prove what the vacancy asks for?" />
     <meta
       property="og:description"

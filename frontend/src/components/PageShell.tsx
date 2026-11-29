@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { ThemeToggle } from './ThemeToggle.tsx'
 
 /** The frame every page shares: the product name linking home, and an optional action beside it. */
 export function PageShell({ action, children }: { action?: ReactNode; children: ReactNode }) {
@@ -15,7 +16,10 @@ export function PageShell({ action, children }: { action?: ReactNode; children: 
           </svg>
           ProofFit
         </Link>
-        {action}
+        <div className="flex items-center gap-4">
+          <ThemeToggle />
+          {action}
+        </div>
       </nav>
       {children}
     </div>

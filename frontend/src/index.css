@@ -15,12 +15,53 @@
   --color-fail: #b0361f;
   /* The edge of a field or drop zone: dark enough to show against a white sheet (3:1). */
   --color-field: #7f8aa0;
+  /* The inside of a text field. */
+  --color-input: #ffffff;
 
   /* A sheet of paper lying on the desk: a contact shadow, then two softer ones. */
   --shadow-paper:
     0 1px 1px rgb(29 43 79 / 0.06), 0 4px 10px rgb(29 43 79 / 0.07), 0 18px 36px rgb(29 43 79 / 0.1);
   /* The hard lower edge of the primary button. */
   --shadow-edge: 0 3px 0 var(--color-ink);
+}
+
+/*
+ * The dark theme: the same tokens with night values, for the system's dark mode unless the
+ * visitor chose light, or whenever they chose dark (public/theme.js sets data-theme). Text
+ * keeps 13:1 on the sheet and 7:1 when soft; field edges keep 4.5:1. A highlighter cannot
+ * stay bright yellow under light text, so on a dark page the marker is a deep amber band
+ * that light text reads on at 5.8:1, as in the search highlights of dark editors.
+ */
+:root[data-theme='dark'] {
+  --color-desk: #0e1422;
+  --color-sheet: #172036;
+  --color-ink: #e4e8f1;
+  --color-ink-soft: #a4aec4;
+  --color-rule: #344263;
+  --color-marker: #6b5508;
+  --color-marker-deep: #7a6210;
+  --color-fail: #ff8f7a;
+  --color-field: #7a87a3;
+  --color-input: #10172a;
+  --shadow-paper: 0 1px 1px rgb(0 0 0 / 0.3), 0 4px 10px rgb(0 0 0 / 0.25), 0 18px 36px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-desk: #0e1422;
+    --color-sheet: #172036;
+    --color-ink: #e4e8f1;
+    --color-ink-soft: #a4aec4;
+    --color-rule: #344263;
+    --color-marker: #6b5508;
+    --color-marker-deep: #7a6210;
+    --color-fail: #ff8f7a;
+    --color-field: #7a87a3;
+    --color-input: #10172a;
+    --shadow-paper: 0 1px 1px rgb(0 0 0 / 0.3), 0 4px 10px rgb(0 0 0 / 0.25), 0 18px 36px rgb(0 0 0 / 0.3);
+    color-scheme: dark;
+  }
 }
 
 @layer base {
@@ -184,7 +225,7 @@
       inset-inline: 0;
       height: 4rem;
       border-bottom: 2px solid var(--color-marker-deep);
-      background: linear-gradient(to bottom, transparent, rgb(255 225 77 / 0.5));
+      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-marker) 50%, transparent));
       pointer-events: none;
       animation: scan 1.8s linear infinite;
     }

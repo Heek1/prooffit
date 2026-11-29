@@ -158,7 +158,7 @@ export function ComparePage() {
                 autoCorrect="off"
                 spellCheck={false}
                 aria-describedby="github-hint"
-                className="mt-1 block w-full rounded-sm border border-field bg-white px-3 py-2 hover:border-ink"
+                className="mt-1 block w-full rounded-sm border border-field bg-input px-3 py-2 hover:border-ink"
               />
               <p id="github-hint" className="mt-1 text-sm text-ink-soft">
                 Public repositories count as evidence too.
