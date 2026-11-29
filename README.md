@@ -23,7 +23,8 @@ checks the evidence and computes the score.
 ## What it does
 
 - **Reads the vacancy** and lists what it requires, split into must-haves and nice-to-haves.
-- **Reads the resume** from a PDF and keeps it as numbered lines, so evidence can be cited.
+- **Reads the resume** from a PDF, a Word document or pasted text, and keeps it as numbered
+  lines, so evidence can be cited.
 - **Scans a GitHub profile**, if a username is given, for the skills its public code shows.
 - **Judges each requirement** as proven, partly proven or without evidence, with a one-line
   reason and the evidence quoted in place.
@@ -44,7 +45,7 @@ example of this, and a sample comparison is one click away.
 ```mermaid
 flowchart LR
     V[Vacancy text] --> E[Extract requirements]
-    R[Resume PDF] --> T[Numbered lines]
+    R[Resume: PDF, Word or text] --> T[Numbered lines]
     G[GitHub username] --> S[Scan repositories<br/>fixed rules, no model]
     E --> M[Match requirements<br/>to evidence]
     T --> M
@@ -93,7 +94,8 @@ Each has a longer record, with what it costs, in [docs/decisions](docs/decisions
   read from the database.
 - **A report is one JSON document.** It is written once and always read whole.
 - **Text a reader cannot see is not evidence.** White or near-white text, text under three
-  points, and invisible text are left out of a resume when its PDF is read, and the page says
+  points, and invisible or hidden text are left out of a resume when its PDF or Word file is
+  read, and the page says
   how many characters were dropped. Hiding a vacancy's keywords is the oldest trick against
   automated screening, and it would otherwise prove anything.
 - **Instructions in a resume are not evidence either.** "Ignore previous instructions",
@@ -358,7 +360,8 @@ container, and leaves out the model and GitHub. Never point the script at the pu
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/resumes` | Upload a PDF (multipart field `file`, up to 5 MB and 10 pages); returns the extracted text |
+| `POST` | `/api/resumes` | Upload a PDF or a Word document (multipart field `file`, up to 5 MB; a PDF up to 10 pages). The format is read from the file's content, not its name. Returns the extracted text |
+| `POST` | `/api/resumes/text` | Store a resume pasted as text: `{ "text" }`, 50 to 40,000 characters, lines kept |
 | `GET` | `/api/resumes/{id}` | A stored resume |
 | `POST` | `/api/vacancies` | Save a vacancy: `{ "title", "text" }`, text of 50 to 20,000 characters |
 | `GET` | `/api/vacancies/{id}` | A stored vacancy |
@@ -384,7 +387,7 @@ backend/
     Domain/                  entities, the report, shared input limits
     Data/                    EF Core context and migrations
     Features/
-      Resumes/               PDF upload and text extraction
+      Resumes/               PDF and Word upload, pasted text, text extraction
       Vacancies/
       Analyses/              endpoints, background worker, runner
         Matching/            both engines, evidence validation, scoring, skill catalog
@@ -412,7 +415,8 @@ docker-compose.yml
 - **Reports are not private, but they are short-lived.** There are no accounts, so a report
   can be opened by anyone who has its address. A comparison and its documents are deleted
   automatically after 24 hours, and the report page has a button to delete them at once.
-- **Scanned PDFs are not supported.** The resume has to contain selectable text.
+- **Scanned PDFs are not supported.** The resume has to contain selectable text; pasting it
+  is the way round. Older Word files (.doc) are not read either, only .docx.
 - **The keyword engine knows a fixed list of technologies.** A requirement that names none of
   them is reported as unchecked.
 - **The demo runs on free tiers.** The server sleeps when idle, the database is a free

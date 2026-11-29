@@ -8,7 +8,10 @@ const base: string = import.meta.env.VITE_API_URL ?? ''
 // change on the server that the page has not caught up with fails the type check.
 type Schemas = components['schemas']
 
-/** `ignoredCharacters` counts characters in the PDF left out because a reader could not see them. */
+/**
+ * `ignoredCharacters` counts characters in the file left out because a reader could not see them.
+ * `pageCount` is 0 for a Word document or pasted text.
+ */
 export type Resume = Schemas['ResumeResponse']
 export type Vacancy = Schemas['VacancyResponse']
 export type AnalysisStatus = Schemas['AnalysisStatus']
@@ -41,6 +44,11 @@ export function uploadResume(file: File): Promise<Resume> {
   const form = new FormData()
   form.append('file', file)
   return send<Resume>('/api/resumes', { method: 'POST', body: form })
+}
+
+/** Stores a resume pasted as text, line by line. */
+export function pasteResume(text: string): Promise<Resume> {
+  return send<Resume>('/api/resumes/text', json({ text }))
 }
 
 export function createVacancy(vacancy: { title: string; text: string }): Promise<Vacancy> {
