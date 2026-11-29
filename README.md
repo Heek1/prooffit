@@ -133,12 +133,17 @@ instruct the model.
 | Engine | Cases run | Accuracy | Unsupported claims |
 |---|---|---|---|
 | Keyword baseline | 35 of 35 | 111 of 196 (56.6%) | 4 |
-| Model (`gemini-3.5-flash`) | 21 of 35 | 108 of 120 (90.0%) | 1 |
+| Model (`gemini-3.5-flash`), earlier prompt | 21 of 35 | 108 of 120 (90.0%) | 1 |
+| Model (`gemini-3.5-flash`), current prompt | 12 of 35 | 55 of 60 (91.7%) | 1 |
 
-The model's free tier allows about 20 calls a day, one per case, so its run is split across
-days. Fourteen cases (`22` to `35`, 76 requirements) are still to be measured; resume with
-`--from 22`. Its figures combine the original nine cases (42 of 43) and twelve of the later
-ones (66 of 77).
+The model's free tier allows about 20 calls a day, one per case, so its runs are split across
+days. The current prompt adds one rule: a skill named only in a list labelled as skills, and
+in no described work, is at most partial, as is course or personal work where commercial
+experience is asked for. It was measured on the twelve cases that rule can change or must not
+break: the original nine, the graduate, soft skills and the bare skills list. On those same
+twelve the earlier prompt scored 51 of 60. A first, broader wording of the rule read every
+short resume line as a list of skills and dropped the original nine from 42 of 43 to 38 of 43;
+the current wording keeps them at 42 of 43.
 
 An unsupported claim is a requirement reported as proven or partly proven when the label
 says there is no evidence: the mistake that matters most here. Most come from text that names
@@ -155,10 +160,11 @@ names no technology (leadership, on-call, GDPR). Those are the gaps the model en
 
 Where the model goes wrong now:
 
-- **A bare list of skills.** It takes "Skills: React, Kubernetes, Rust" as proof. The labels
-  call that partial, since no work is described. 1 of 5 right.
-- **A graduate's course projects.** It counts Java in a final-year project as commercial
-  experience. 2 of 6 right.
+- **A graduate's course projects.** It still counts a final-year project with Spring Boot as
+  proof, and a three-month internship as commercial experience. 3 of 6 right, up from 2.
+- **A bare list of skills.** "Skills: React, Kubernetes, Rust" is now read as partial, as the
+  labels say: 4 of 5 right, up from 1. The miss calls production Kafka partial rather than
+  missing.
 
 The set is written by one person. It is there to catch regressions and compare engines, not
 to stand as a benchmark. CI runs the keyword engine on every change and fails below 50%. Add `--show-misses` to list every
