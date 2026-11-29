@@ -125,3 +125,28 @@ export function stepState(step: AnalysisStage, current: AnalysisStage): 'done' |
   const difference = STAGE_ORDER.indexOf(step) - STAGE_ORDER.indexOf(current)
   return difference < 0 ? 'done' : difference === 0 ? 'active' : 'waiting'
 }
+
+export type Span = { text: string; quoted: boolean }
+
+/**
+ * A resume line cut into the words a verdict quotes and the words around them. The server
+ * stores each quote exactly as the line has it, so a quote is found by plain search; one that
+ * overlaps an earlier quote is left unmarked.
+ */
+export function quotedSpans(line: string, quotes: string[]): Span[] {
+  const ranges = quotes
+    .map((quote) => ({ start: line.indexOf(quote), end: line.indexOf(quote) + quote.length }))
+    .filter((range) => range.start >= 0 && range.end > range.start)
+    .sort((a, b) => a.start - b.start)
+
+  const spans: Span[] = []
+  let at = 0
+  for (const range of ranges) {
+    if (range.start < at) continue
+    if (range.start > at) spans.push({ text: line.slice(at, range.start), quoted: false })
+    spans.push({ text: line.slice(range.start, range.end), quoted: true })
+    at = range.end
+  }
+  if (at < line.length) spans.push({ text: line.slice(at), quoted: false })
+  return spans
+}

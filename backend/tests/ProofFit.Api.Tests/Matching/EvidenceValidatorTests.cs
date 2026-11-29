@@ -115,6 +115,78 @@ public class EvidenceValidatorTests
         Assert.Empty(match.GitHubFacts);
     }
 
+    [Fact]
+    public void Keeps_a_quoted_line_with_the_words_exactly_as_the_resume_has_them()
+    {
+        var match = Assert.Single(Validate([Api], Quoted("R1", (1, "asp.net  core"))));
+
+        Assert.Equal(MatchStatus.Confirmed, match.Status);
+        Assert.Equal([1], match.ResumeLines);
+        Assert.Equal([new ResumeQuote(1, "ASP.NET Core")], match.Quotes);
+    }
+
+    [Fact]
+    public void Drops_a_quote_that_is_not_in_the_resume_and_with_it_the_claim()
+    {
+        // Line 1 exists, but nothing in it is about Kubernetes: the number alone proves nothing.
+        var match = Assert.Single(Validate([Api], Quoted("R1", (1, "Ran Kubernetes clusters"))));
+
+        Assert.Equal(MatchStatus.Missing, match.Status);
+        Assert.Empty(match.ResumeLines);
+        Assert.Empty(match.Quotes!);
+    }
+
+    [Fact]
+    public void Moves_a_quote_to_the_one_line_it_is_really_in()
+    {
+        var match = Assert.Single(Validate([Containers], Quoted("R2", (1, "Docker"))));
+
+        Assert.Equal([3], match.ResumeLines);
+        Assert.Equal([new ResumeQuote(3, "Docker")], match.Quotes);
+    }
+
+    [Fact]
+    public void Does_not_guess_between_lines_when_a_misplaced_quote_is_in_several()
+    {
+        var resume = new NumberedText("Summary\nPython scripts for reports\nPython services in production");
+
+        var match = Assert.Single(EvidenceValidator.Validate([Api], [Quoted("R1", (1, "Python"))], resume, []));
+
+        Assert.Equal(MatchStatus.Missing, match.Status);
+    }
+
+    [Fact]
+    public void Ignores_the_line_numbers_of_a_matcher_that_quotes()
+    {
+        var proposed = new ProposedMatch("R1", MatchStatus.Confirmed, "Evidence.", ResumeLines: [1, 3], Quotes: [new ResumeQuote(3, "PostgreSQL")]);
+
+        var match = Assert.Single(Validate([Api], proposed));
+
+        Assert.Equal([3], match.ResumeLines);
+    }
+
+    [Fact]
+    public void Checks_each_part_of_a_quote_shortened_with_an_ellipsis()
+    {
+        var match = Assert.Single(Validate([Containers], Quoted("R2", (3, "Docker … PostgreSQL"), (3, "Docker ... Redis"))));
+
+        Assert.Equal([new ResumeQuote(3, "Docker"), new ResumeQuote(3, "PostgreSQL")], match.Quotes);
+    }
+
+    [Fact]
+    public void Keeps_a_github_fact_when_every_quote_fails()
+    {
+        var match = Assert.Single(Validate([Containers],
+            new ProposedMatch("R2", MatchStatus.Confirmed, "Seen on GitHub.", GitHubFacts: ["G1"], Quotes: [new ResumeQuote(1, "Kubernetes")])));
+
+        Assert.Equal(MatchStatus.Confirmed, match.Status);
+        Assert.Empty(match.ResumeLines);
+        Assert.Equal(["G1"], match.GitHubFacts);
+    }
+
+    private static ProposedMatch Quoted(string id, params (int Line, string Text)[] quotes) =>
+        new(id, MatchStatus.Confirmed, "Quoted.", Quotes: quotes.Select(quote => new ResumeQuote(quote.Line, quote.Text)).ToList());
+
     private static readonly GitHubFact[] Facts =
     [
         new("G1", "Docker", [new RepositoryRef("shop-api", "https://github.com/octo-dev/shop-api")]),

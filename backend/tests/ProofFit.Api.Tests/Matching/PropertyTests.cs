@@ -57,7 +57,15 @@ public class PropertyTests
         from lines in Gen.Choose(-2, 15).ListOf(lineCount)
         from factCount in Gen.Choose(0, 3)
         from facts in Gen.Elements("G1", "G2", "G3", "G4", "G9").ListOf(factCount)
-        select new ProposedMatch($"R{requirement}", status, reason, lines.ToArray(), facts.ToArray());
+        // A matcher that quotes, half the time, with quotes that are right, misplaced, partly
+        // right, invented or empty.
+        from quoting in Gen.Elements(true, false)
+        from quoteCount in Gen.Choose(0, 4)
+        from quotes in (
+            from line in Gen.Choose(-2, 15)
+            from text in Gen.Elements("Docker", "asp.net  core", "Kubernetes … React", "React frontends.", "Java", "", "…", "\"API\"")
+            select new ResumeQuote(line, text)).ListOf(quoteCount)
+        select new ProposedMatch($"R{requirement}", status, reason, lines.ToArray(), facts.ToArray(), quoting ? quotes.ToArray() : null);
 
     private static void Check(Func<Scenario, bool> property) =>
         Prop.ForAll(Scenarios.ToArbitrary(), property).Check(Config.QuickThrowOnFailure.WithMaxTest(Runs));
@@ -71,6 +79,14 @@ public class PropertyTests
     {
         var resume = scenario.Resume;
         return scenario.Validate().SelectMany(match => match.ResumeLines).All(resume.HasContent);
+    });
+
+    [Fact]
+    public void Every_kept_quote_stands_word_for_word_in_a_line_the_verdict_cites() => Check(scenario =>
+    {
+        var resume = scenario.Resume;
+        return scenario.Validate().All(match => (match.Quotes ?? []).All(quote =>
+            match.ResumeLines.Contains(quote.Line) && quote.Text.Length > 0 && resume[quote.Line].Contains(quote.Text, StringComparison.Ordinal)));
     });
 
     [Fact]

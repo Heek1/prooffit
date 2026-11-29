@@ -110,8 +110,8 @@ public class LlmRequirementMatcherTests
     {
         var llm = new FakeLlmClient("""
             { "matches": [
-                { "requirementId": "R1", "status": "confirmed", "reason": "Three years running clusters.", "resumeLines": [2], "gitHubFacts": ["G1"] },
-                { "requirementId": "R2", "status": "missing", "reason": "Rust is not mentioned.", "resumeLines": [], "gitHubFacts": [] }
+                { "requirementId": "R1", "status": "confirmed", "reason": "Three years running clusters.", "evidence": [{ "line": 2, "quote": "Ran Kubernetes clusters" }], "gitHubFacts": ["G1"] },
+                { "requirementId": "R2", "status": "missing", "reason": "Rust is not mentioned.", "evidence": [], "gitHubFacts": [] }
             ] }
             """);
 
@@ -119,7 +119,7 @@ public class LlmRequirementMatcherTests
 
         Assert.Equal(2, matches.Count);
         Assert.Equal(("R1", MatchStatus.Confirmed, "Three years running clusters."), (matches[0].RequirementId, matches[0].Status, matches[0].Reason));
-        Assert.Equal([2], matches[0].ResumeLines);
+        Assert.Equal([new ResumeQuote(2, "Ran Kubernetes clusters")], matches[0].Quotes);
         Assert.Equal(["G1"], matches[0].GitHubFacts);
         Assert.Equal(("R2", MatchStatus.Missing), (matches[1].RequirementId, matches[1].Status));
     }
@@ -177,7 +177,7 @@ public class LlmRequirementMatcherTests
 
         var match = Assert.Single(matches);
         Assert.Equal(("R1", MatchStatus.Missing, ""), (match.RequirementId, match.Status, match.Reason));
-        Assert.Null(match.ResumeLines);
+        Assert.Empty(match.Quotes!);
     }
 
     [Theory]
@@ -188,7 +188,7 @@ public class LlmRequirementMatcherTests
     [InlineData("kubernetes")]
     public async Task Accepts_the_ways_a_model_drifts_from_the_id_format(string reference)
     {
-        var llm = new FakeLlmClient($$"""{ "matches": [{ "requirementId": "{{reference}}", "status": "confirmed", "reason": "Line 2.", "resumeLines": [2] }] }""");
+        var llm = new FakeLlmClient($$"""{ "matches": [{ "requirementId": "{{reference}}", "status": "confirmed", "reason": "Line 2.", "evidence": [{ "line": 2, "quote": "Kubernetes" }] }] }""");
 
         var matches = await new LlmRequirementMatcher(llm).MatchAsync(Requirements, Resume, Facts, CancellationToken.None);
 

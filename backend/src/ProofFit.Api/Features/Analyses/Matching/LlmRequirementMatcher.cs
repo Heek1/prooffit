@@ -24,7 +24,7 @@ public partial class LlmRequirementMatcher(ILlmClient llm, TimeProvider? time = 
         - partial: the evidence shows something related but weaker, such as a neighbouring technology, less experience than asked for, or only part of a compound requirement.
         - missing: nothing in the evidence shows it.
 
-        The evidence is the numbered resume lines and the GitHub facts below, and nothing else. In resumeLines and gitHubFacts, cite every line number and fact id your verdict rests on. A confirmed or partial verdict that cites nothing will be discarded. Do not assume a skill that is not stated: a job title or a general claim is not evidence of a specific technology.
+        The evidence is the numbered resume lines and the GitHub facts below, and nothing else. In evidence, give every resume line your verdict rests on: its number in line, and in quote the words of that line that show the requirement, copied exactly as they stand in the line (a few words, not the whole line). In gitHubFacts, give the id of every fact your verdict rests on. Quotes are checked against the resume: a quote that is not in the line it names is discarded, and a confirmed or partial verdict left with no evidence is discarded too. Do not assume a skill that is not stated: a job title or a general claim is not evidence of a specific technology.
 
         When a requirement asks for an amount of experience, take the years from EXPERIENCE COUNTED FROM THE RESUME'S DATES. They are counted exactly from the dates in the resume, with overlapping jobs counted once; do not redo that arithmetic. Years the resume states in words count as well. Cite the lines the count comes from.
 
@@ -51,10 +51,20 @@ public partial class LlmRequirementMatcher(ILlmClient llm, TimeProvider? time = 
                   "requirementId": { "type": "string" },
                   "status": { "type": "string", "enum": ["confirmed", "partial", "missing"] },
                   "reason": { "type": "string" },
-                  "resumeLines": { "type": "array", "items": { "type": "integer" } },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "line": { "type": "integer" },
+                        "quote": { "type": "string" }
+                      },
+                      "required": ["line", "quote"]
+                    }
+                  },
                   "gitHubFacts": { "type": "array", "items": { "type": "string" } }
                 },
-                "required": ["requirementId", "status", "reason", "resumeLines", "gitHubFacts"]
+                "required": ["requirementId", "status", "reason", "evidence", "gitHubFacts"]
               }
             }
           },
@@ -86,8 +96,12 @@ public partial class LlmRequirementMatcher(ILlmClient llm, TimeProvider? time = 
                     _ => MatchStatus.Missing,
                 },
                 pair.Item.Reason ?? "",
-                pair.Item.ResumeLines,
-                pair.Item.GitHubFacts))
+                GitHubFacts: pair.Item.GitHubFacts,
+                // Quoted, so the validator reads the lines from the quotes alone.
+                Quotes: (pair.Item.Evidence ?? [])
+                    .Where(cited => cited is not null)
+                    .Select(cited => new ResumeQuote(cited.Line, cited.Quote ?? ""))
+                    .ToList()))
             .ToList();
 
         // An answer that speaks about none of the requirements would turn every one of them
@@ -185,7 +199,9 @@ public partial class LlmRequirementMatcher(ILlmClient llm, TimeProvider? time = 
 
     private record Answer(List<Item>? Matches);
 
-    private record Item(string? RequirementId, string? Status, string? Reason, List<int>? ResumeLines, List<string>? GitHubFacts);
+    private record Item(string? RequirementId, string? Status, string? Reason, List<CitedLine>? Evidence, List<string>? GitHubFacts);
+
+    private record CitedLine(int Line, string? Quote);
 
     [GeneratedRegex(@"^(?:requirement\s+)?R\s*(\d+)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LabelledId();

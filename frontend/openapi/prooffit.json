@@ -818,6 +818,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "quotes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ResumeQuote"
+            }
           }
         }
       },
@@ -861,6 +870,22 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ResumeQuote": {
+        "required": [
+          "line",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
           }
         }
       },

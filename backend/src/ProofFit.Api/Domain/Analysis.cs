@@ -74,6 +74,11 @@ public record LlmUsage(string Model, int Calls, int InputTokens, int OutputToken
 /// <param name="VacancyLine">1-based line of the vacancy the requirement came from, when known.</param>
 /// <param name="ResumeLines">1-based resume lines that support the verdict.</param>
 /// <param name="GitHubFacts">Ids of the GitHub facts that support the verdict.</param>
+/// <param name="Quotes">
+/// The words of the cited resume lines that show the requirement, exactly as they stand in the
+/// line, so the report can mark them. Empty for the keyword engine and for reports made before
+/// quotes were checked.
+/// </param>
 public record RequirementMatch(
     string Id,
     string Text,
@@ -82,4 +87,10 @@ public record RequirementMatch(
     MatchStatus Status,
     string Reason,
     IReadOnlyList<int> ResumeLines,
-    IReadOnlyList<string> GitHubFacts);
+    IReadOnlyList<string> GitHubFacts,
+    IReadOnlyList<ResumeQuote>? Quotes = null);
+
+/// <summary>Words copied from one resume line as evidence.</summary>
+/// <param name="Line">The 1-based resume line the words are in.</param>
+/// <param name="Text">The words, exactly as they appear in that line.</param>
+public record ResumeQuote(int Line, string Text);
