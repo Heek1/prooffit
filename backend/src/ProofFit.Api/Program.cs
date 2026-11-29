@@ -36,6 +36,15 @@ builder.Services.AddHealthChecks()
 builder.Services.AddSingleton<PdfTextExtractor>();
 builder.Services.AddSingleton<DocxTextExtractor>();
 
+// Vacancy links are fetched only from the public internet (see PublicOnlyHandler), without
+// retries: a visitor's link is tried once.
+builder.Services.AddHttpClient<VacancyPageFetcher>(client =>
+    {
+        client.Timeout = VacancyPageFetcher.TimeLimit + TimeSpan.FromSeconds(5);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; ProofFit vacancy reader)");
+    })
+    .ConfigurePrimaryHttpMessageHandler(PublicOnlyHandler.Create);
+
 // The model is called through its own HttpClient. Its timeouts are long because one call
 // reads a whole resume and vacancy, and the sampling window must cover two attempts.
 builder.Services.AddOptions<LlmOptions>().BindConfiguration("Llm");

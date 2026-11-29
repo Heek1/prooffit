@@ -51,6 +51,13 @@ export function pasteResume(text: string): Promise<Resume> {
   return send<Resume>('/api/resumes/text', json({ text }))
 }
 
+export type VacancyFromUrl = Schemas['VacancyDraftResponse']
+
+/** Reads a posting from a link. Nothing is stored; the text comes back to be checked and edited. */
+export function vacancyFromUrl(url: string): Promise<VacancyFromUrl> {
+  return send<VacancyFromUrl>('/api/vacancies/from-url', json({ url }))
+}
+
 export function createVacancy(vacancy: { title: string; text: string }): Promise<Vacancy> {
   return send<Vacancy>('/api/vacancies', json(vacancy))
 }
