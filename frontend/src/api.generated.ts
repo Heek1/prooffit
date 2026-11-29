@@ -61,6 +61,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UsageSummary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resumes": {
         parameters: {
             query?: never;
@@ -463,6 +509,14 @@ export interface components {
             title: string;
             text: string;
         };
+        DayUsage: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            calls: number;
+            /** Format: int32 */
+            failed: number;
+        };
         GitHubEvidence: {
             login: string;
             /** Format: int32 */
@@ -502,8 +556,16 @@ export interface components {
         };
         /** @enum {unknown} */
         MatchStatus: "missing" | "partial" | "confirmed";
+        ModelUsage: {
+            model: string;
+            figures: components["schemas"]["UsageFigures"];
+        };
         PastedResumeRequest: {
             text: null | string;
+        };
+        PurposeUsage: {
+            purpose: string;
+            figures: components["schemas"]["UsageFigures"];
         };
         RepositoryRef: {
             name: string;
@@ -556,6 +618,32 @@ export interface components {
             eventType?: null | string;
             eventId?: null | string;
             reconnectionInterval?: null | string;
+        };
+        UsageFigures: {
+            /** Format: int32 */
+            calls: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            fellBack: number;
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+            /** Format: int32 */
+            medianMs: number;
+            /** Format: int32 */
+            p95Ms: number;
+            /** Format: double */
+            estimatedCost: null | number;
+        };
+        UsageSummary: {
+            /** Format: int32 */
+            days: number;
+            total: components["schemas"]["UsageFigures"];
+            models: components["schemas"]["ModelUsage"][];
+            purposes: components["schemas"]["PurposeUsage"][];
+            byDay: components["schemas"]["DayUsage"][];
         };
         VacancyDraftResponse: {
             title: string;

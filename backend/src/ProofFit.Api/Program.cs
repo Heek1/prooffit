@@ -7,6 +7,7 @@ using ProofFit.Api.Features.Analyses.Matching;
 using ProofFit.Api.Features.GitHub;
 using ProofFit.Api.Features.Llm;
 using ProofFit.Api.Features.Resumes;
+using ProofFit.Api.Features.Usage;
 using ProofFit.Api.Features.Vacancies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -77,7 +78,12 @@ builder.Services.AddScoped<ILlmClient>(services =>
     if (models.Count == 0) return services.GetRequiredService<GeminiClient>();
     return models.Count == 1 ? models[0] : new ChainedLlmClient(models, services.GetRequiredService<ILogger<ChainedLlmClient>>());
 });
-builder.Services.AddScoped<LlmUsageRecorder>();
+builder.Services.AddScoped(services => new LlmUsageRecorder(services.GetRequiredService<ModelCallLog>()));
+
+// Every model call, kept for 30 days without any document content, for the usage page.
+builder.Services.AddOptions<UsageOptions>().BindConfiguration("Usage");
+builder.Services.AddSingleton<ModelCallLog>();
+builder.Services.AddHostedService<ModelCallWriter>();
 
 // Analyses use the model when one is configured and the keyword engine otherwise. The
 // choice is made when an analysis runs, so configuration added later still applies.
@@ -151,6 +157,7 @@ app.MapResumeEndpoints();
 app.MapVacancyEndpoints();
 app.MapAnalysisEndpoints();
 app.MapRerunEndpoint();
+app.MapUsageEndpoints();
 
 app.Run();
 

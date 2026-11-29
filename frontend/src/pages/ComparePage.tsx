@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ApiError, createAnalysis, createVacancy, isServerReady, uploadResume, type Resume } from '../api.ts'
 import { PageShell } from '../components/PageShell.tsx'
 import { ProofDemo } from '../components/ProofDemo.tsx'
@@ -183,9 +183,14 @@ export function ComparePage() {
         <p className="max-w-[70ch]">
           The matcher proposes a verdict. Plain code then checks every cited line and computes the score.
         </p>
-        <a href={SOURCE_URL} className="shrink-0 font-medium text-ink underline underline-offset-4 hover:decoration-2">
-          Source on GitHub
-        </a>
+        <span className="flex shrink-0 gap-4">
+          <Link to="/usage" className="font-medium text-ink underline underline-offset-4 hover:decoration-2">
+            Model usage
+          </Link>
+          <a href={SOURCE_URL} className="font-medium text-ink underline underline-offset-4 hover:decoration-2">
+            Source on GitHub
+          </a>
+        </span>
       </footer>
     </PageShell>
   )

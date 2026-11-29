@@ -113,6 +113,11 @@ Each has a longer record, with what it costs, in [docs/decisions](docs/decisions
   generative-AI conventions, and an analysis carries its steps as events. Metrics count
   analyses by outcome and engine, their duration, model fallbacks and tokens. Spans carry
   ids, counts and durations, never text from a resume or a vacancy.
+- **What the model costs, in the open.** Every model call, failed ones included, is kept for
+  30 days as a row of numbers: model, purpose, whether it answered or fell back, tokens and
+  time. The `/usage` page shows them by model, purpose and day, with failure and fallback
+  rates, median and 95th-percentile times, and a cost estimate for models given a price under
+  `Usage:Prices` (a free tier shows none rather than a guess).
 - **Locked down by default.** The API sends strict security headers (no framing, no sniffing,
   no referrer, a Content-Security-Policy that allows nothing) and HSTS outside development.
   The built frontend carries its own Content-Security-Policy: scripts, styles and fonts only
@@ -395,6 +400,7 @@ container, and leaves out the model and GitHub. Never point the script at the pu
 | `GET` | `/api/analyses/{id}/events` | Progress as server-sent events; closes when the comparison ends |
 | `POST` | `/api/analyses/{id}/rerun` | Compare the same documents again against corrected requirements: `{ "requirements": [{ "text", "importance", "vacancyLine"? }] }`, 1 to 40 |
 | `DELETE` | `/api/analyses/{id}` | Delete a comparison and its documents now |
+| `GET` | `/api/usage?days=7` | Model calls over the last 1 to 30 days: totals and figures by model, purpose and day |
 | `GET` | `/health/live` | The process is up |
 | `GET` | `/health/ready` | The process is up and can reach the database |
 
