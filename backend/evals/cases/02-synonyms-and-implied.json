@@ -8,10 +8,10 @@
     "Covered business logic with xUnit"
   ],
   "requirements": [
-    { "text": "React", "importance": "mustHave", "expected": "confirmed", "why": "Next.js is a React framework; building a portal in it is React work." },
-    { "text": "CI/CD", "importance": "mustHave", "expected": "confirmed", "why": "Line 3 describes a CI/CD pipeline without using the term." },
-    { "text": "Relational databases", "importance": "mustHave", "expected": "confirmed", "why": "Postgres is a relational database." },
-    { "text": "Automated testing", "importance": "mustHave", "expected": "confirmed", "why": "xUnit tests over business logic." },
-    { "text": "TypeScript", "importance": "mustHave", "expected": "partial", "why": "\"Strict typing\" in a Next.js project points to TypeScript but does not name it." }
+    { "text": "React", "importance": "mustHave", "expected": "confirmed", "evidence": [2], "why": "Next.js is a React framework; building a portal in it is React work." },
+    { "text": "CI/CD", "importance": "mustHave", "expected": "confirmed", "evidence": [3], "why": "Line 3 describes a CI/CD pipeline without using the term." },
+    { "text": "Relational databases", "importance": "mustHave", "expected": "confirmed", "evidence": [4], "why": "Postgres is a relational database." },
+    { "text": "Automated testing", "importance": "mustHave", "expected": "confirmed", "evidence": [5], "why": "xUnit tests over business logic." },
+    { "text": "TypeScript", "importance": "mustHave", "expected": "partial", "evidence": [2], "why": "\"Strict typing\" in a Next.js project points to TypeScript but does not name it." }
   ]
 }

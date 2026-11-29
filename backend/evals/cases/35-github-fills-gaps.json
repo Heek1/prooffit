@@ -56,24 +56,28 @@
       "text": "Python",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2: internship work in Python; G1 adds FastAPI projects."
     },
     {
       "text": "FastAPI",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [],
       "why": "Fact G1."
     },
     {
       "text": "PostgreSQL",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [],
       "why": "Fact G2."
     },
     {
       "text": "Docker",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [],
       "why": "Fact G3."
     },
     {

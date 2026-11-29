@@ -12,30 +12,35 @@
       "text": "Python",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2, 3, 4, 5],
       "why": "scikit-learn, PyTorch and FastAPI are Python, lines 2 and 3."
     },
     {
       "text": "Deploying models to production",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Fraud model served through FastAPI, line 2."
     },
     {
       "text": "Deep learning frameworks",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "PyTorch, line 3."
     },
     {
       "text": "Retrieval-augmented generation",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Retrieval pipeline with embeddings for support articles, line 4."
     },
     {
       "text": "Experiment tracking",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "MLflow, line 5."
     },
     {

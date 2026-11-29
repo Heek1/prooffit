@@ -12,30 +12,35 @@
       "text": "Python",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Pipelines in Python, line 2."
     },
     {
       "text": "SQL",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Pipelines in SQL, line 2."
     },
     {
       "text": "Apache Airflow",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3."
     },
     {
       "text": "dbt",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4."
     },
     {
       "text": "Commercial experience with Apache Spark",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [5],
       "why": "Spark only in a university project, line 5."
     },
     {
@@ -48,6 +53,7 @@
       "text": "A cloud data warehouse",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "BigQuery is a cloud data warehouse, line 2."
     }
   ]

@@ -11,18 +11,21 @@
       "text": "5+ years of Python",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2, 3],
       "why": "March 2019 to 2026 is about seven years."
     },
     {
       "text": "10+ years of commercial experience",
       "importance": "niceToHave",
       "expected": "partial",
+      "evidence": [2, 3, 4],
       "why": "About nine years in total including freelance work."
     },
     {
       "text": "3+ years of C#",
       "importance": "niceToHave",
       "expected": "partial",
+      "evidence": [4],
       "why": "Freelance C# from 2017 to 2018, about two years."
     },
     {

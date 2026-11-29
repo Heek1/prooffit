@@ -12,36 +12,42 @@
       "text": "Java",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Kotlin on the JVM with Spring is close to Java but is not Java."
     },
     {
       "text": "PostgreSQL",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [3],
       "why": "MySQL is a related relational database, not PostgreSQL."
     },
     {
       "text": "AWS",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [4],
       "why": "Cloud experience on Google Cloud, not AWS."
     },
     {
       "text": "React",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [5],
       "why": "Vue is a comparable frontend framework, not React."
     },
     {
       "text": "Spring Boot",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2."
     },
     {
       "text": "Relational databases",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "MySQL, line 3."
     }
   ]

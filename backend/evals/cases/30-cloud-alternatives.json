@@ -11,24 +11,28 @@
       "text": "Experience with a major cloud provider (AWS, Azure or GCP)",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2, 3],
       "why": "Lines 2 and 3: Google Cloud."
     },
     {
       "text": "AWS",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2, 3],
       "why": "GCP only: the same kind of work on another provider."
     },
     {
       "text": "Infrastructure as code",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4: Terraform."
     },
     {
       "text": "Serverless",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2: Cloud Run."
     },
     {

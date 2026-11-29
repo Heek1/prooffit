@@ -12,24 +12,28 @@
       "text": "Strong SQL",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2."
     },
     {
       "text": "Power BI or Tableau",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3: Power BI."
     },
     {
       "text": "Python for data analysis",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4: pandas."
     },
     {
       "text": "A/B testing and statistics",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "Line 5."
     },
     {

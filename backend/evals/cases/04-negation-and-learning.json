@@ -8,9 +8,9 @@
   ],
   "requirements": [
     { "text": "Kubernetes in production", "importance": "mustHave", "expected": "missing", "why": "The resume says outright that there is no production experience." },
-    { "text": "Go", "importance": "mustHave", "expected": "partial", "why": "Being learned, not yet used in work." },
-    { "text": "Spring", "importance": "mustHave", "expected": "confirmed", "why": "Spring Boot services on line 4." },
-    { "text": "AWS", "importance": "mustHave", "expected": "confirmed", "why": "Services run on AWS, line 4." },
-    { "text": "Java", "importance": "mustHave", "expected": "confirmed", "why": "Job title and Spring Boot work." }
+    { "text": "Go", "importance": "mustHave", "expected": "partial", "evidence": [3], "why": "Being learned, not yet used in work." },
+    { "text": "Spring", "importance": "mustHave", "expected": "confirmed", "evidence": [4], "why": "Spring Boot services on line 4." },
+    { "text": "AWS", "importance": "mustHave", "expected": "confirmed", "evidence": [4], "why": "Services run on AWS, line 4." },
+    { "text": "Java", "importance": "mustHave", "expected": "confirmed", "evidence": [1, 4], "why": "Job title and Spring Boot work." }
   ]
 }

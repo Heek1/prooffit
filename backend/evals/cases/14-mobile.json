@@ -12,18 +12,21 @@
       "text": "Swift",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2."
     },
     {
       "text": "Kotlin",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3."
     },
     {
       "text": "Published apps in the App Store or Google Play",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Two iOS apps on the App Store, line 2."
     },
     {
@@ -36,6 +39,7 @@
       "text": "Push notifications",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4."
     },
     {

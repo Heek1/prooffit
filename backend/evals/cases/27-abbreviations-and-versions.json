@@ -12,30 +12,35 @@
       "text": "Kubernetes",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2: K8s is Kubernetes; EKS is managed Kubernetes."
     },
     {
       "text": "AWS",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2: EKS is an AWS service."
     },
     {
       "text": "TypeScript",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3: TS."
     },
     {
       "text": "PostgreSQL",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4: Postgres is PostgreSQL."
     },
     {
       "text": ".NET 6 or later",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "Line 5: upgraded to .NET 8."
     },
     {

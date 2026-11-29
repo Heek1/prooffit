@@ -11,18 +11,21 @@
       "text": "AWS certification",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Solutions Architect Associate, line 2."
     },
     {
       "text": "Certified Kubernetes Administrator",
       "importance": "niceToHave",
       "expected": "partial",
+      "evidence": [4],
       "why": "Studying for the CKA, not yet certified, line 4."
     },
     {
       "text": "Experience in healthcare",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Hospital records migration, line 3."
     },
     {
@@ -35,6 +38,7 @@
       "text": "Cloud migration projects",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3."
     }
   ]

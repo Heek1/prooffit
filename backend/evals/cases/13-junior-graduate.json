@@ -11,18 +11,21 @@
       "text": "Degree in computer science or related field",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [1],
       "why": "Line 1."
     },
     {
       "text": "1+ year of commercial experience with Java",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Java only in a university project; the one internship was in PHP."
     },
     {
       "text": "Spring Boot",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Used in a final-year project, not commercially."
     },
     {
@@ -35,6 +38,7 @@
       "text": "Commercial experience",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [4],
       "why": "A three-month internship is some, but short."
     },
     {

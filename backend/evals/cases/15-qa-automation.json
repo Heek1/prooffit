@@ -12,18 +12,21 @@
       "text": "Test automation with Selenium or Playwright",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Selenium framework, line 2."
     },
     {
       "text": "API testing",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Postman and RestAssured, line 3."
     },
     {
       "text": "Continuous integration",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Suites in Jenkins on every merge, line 4."
     },
     {
@@ -36,6 +39,7 @@
       "text": "Writing test documentation",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "Test plans, line 5."
     },
     {
