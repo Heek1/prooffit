@@ -34,6 +34,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 
 builder.Services.AddSingleton<PdfTextExtractor>();
+builder.Services.AddSingleton<DocxTextExtractor>();
 
 // The model is called through its own HttpClient. Its timeouts are long because one call
 // reads a whole resume and vacancy, and the sampling window must cover two attempts.

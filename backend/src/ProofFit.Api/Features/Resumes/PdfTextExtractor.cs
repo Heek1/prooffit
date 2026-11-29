@@ -8,11 +8,6 @@ using UglyToad.PdfPig.DocumentLayoutAnalysis.WordExtractor;
 
 namespace ProofFit.Api.Features.Resumes;
 
-/// <param name="IgnoredCharacters">Characters left out because no reader could see them.</param>
-public record PdfText(string Text, int PageCount, int IgnoredCharacters);
-
-public class PdfReadException(string message, Exception? inner = null) : Exception(message, inner);
-
 /// <param name="readTime">How long reading one file may take; defaults to <see cref="Limits.ResumeReadTime"/>.</param>
 public class PdfTextExtractor(TimeSpan? readTime = null)
 {
@@ -33,12 +28,12 @@ public class PdfTextExtractor(TimeSpan? readTime = null)
     /// white on white, or in a one-point font. A reader never sees it, so it is not evidence
     /// of anything, and counting it would let anyone write their own verdicts.
     /// </remarks>
-    /// <exception cref="PdfReadException">
+    /// <exception cref="ResumeReadException">
     /// The stream is not a PDF this library can open, has more than <see cref="Limits.ResumePages"/>
     /// pages, holds more than <see cref="Limits.ResumeTextLength"/> characters, or takes longer than
     /// the read time.
     /// </exception>
-    public PdfText Extract(Stream pdf)
+    public ExtractedText Extract(Stream pdf)
     {
         try
         {
@@ -46,7 +41,7 @@ public class PdfTextExtractor(TimeSpan? readTime = null)
 
             // The page count comes from the document's page tree, before any page is parsed.
             if (document.NumberOfPages > Limits.ResumePages)
-                throw new PdfReadException($"The PDF has {document.NumberOfPages} pages. A resume can have at most {Limits.ResumePages}.");
+                throw new ResumeReadException($"The PDF has {document.NumberOfPages} pages. A resume can have at most {Limits.ResumePages}.");
 
             // PdfPig cannot be interrupted inside a page, so the clock is checked between pages.
             // With at most ten pages that bounds the work to the time limit plus one page.
@@ -69,19 +64,19 @@ public class PdfTextExtractor(TimeSpan? readTime = null)
 
                 length += text.Length;
                 if (length > Limits.ResumeTextLength)
-                    throw new PdfReadException($"The PDF holds more than {Limits.ResumeTextLength:N0} characters of text, which is too long for a resume.");
+                    throw new ResumeReadException($"The PDF holds more than {Limits.ResumeTextLengthShown} characters of text, which is too long for a resume.");
                 if (clock.Elapsed > _readTime)
-                    throw new PdfReadException("The PDF took too long to read. Export it again from the editor it was written in.");
+                    throw new ResumeReadException("The PDF took too long to read. Export it again from the editor it was written in.");
             }
 
             var joined = string.Join("\n\n", pages).ReplaceLineEndings("\n");
-            return new PdfText(joined, document.NumberOfPages, ignored);
+            return new ExtractedText(joined, document.NumberOfPages, ignored);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not PdfReadException)
+        catch (Exception ex) when (ex is not OperationCanceledException and not ResumeReadException)
         {
             // PdfPig reports a damaged, encrypted or non-PDF file through several unrelated
             // exception types; to the caller they all mean the same thing.
-            throw new PdfReadException("The file is not a readable PDF.", ex);
+            throw new ResumeReadException("The file is not a readable PDF.", ex);
         }
     }
 

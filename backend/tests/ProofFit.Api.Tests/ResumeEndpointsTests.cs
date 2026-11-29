@@ -32,11 +32,75 @@ public class ResumeEndpointsTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Upload_rejects_a_file_that_is_not_a_pdf()
+    public async Task Upload_rejects_a_file_that_is_neither_a_pdf_nor_a_word_document()
     {
         var response = await Upload(Encoding.UTF8.GetBytes("just some text"), "resume.pdf");
 
+        await AssertFileError(response, "The file is not a readable PDF or Word document (.docx).");
+    }
+
+    [Fact]
+    public async Task Upload_rejects_a_file_that_only_starts_like_a_pdf()
+    {
+        var response = await Upload(Encoding.UTF8.GetBytes("%PDF-1.7 and nothing else"), "resume.pdf");
+
         await AssertFileError(response, "The file is not a readable PDF.");
+    }
+
+    [Fact]
+    public async Task Upload_reads_a_word_document_whatever_its_name()
+    {
+        var docx = TestDocx.WithLines("Backend developer", "ASP.NET Core and PostgreSQL");
+
+        // The content decides the format, so a misnamed file is still read.
+        var response = await Upload(docx, "resume.pdf");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<ResumeResponse>();
+        Assert.Equal(("resume.pdf", 0, "Backend developer\nASP.NET Core and PostgreSQL"), (created!.FileName, created.PageCount, created.Text));
+    }
+
+    [Fact]
+    public async Task Upload_rejects_a_word_document_with_no_text()
+    {
+        var response = await Upload(TestDocx.WithBody("<w:p/>"), "empty.docx");
+
+        await AssertFileError(response, "The document has no text.");
+    }
+
+    [Fact]
+    public async Task Pasted_text_is_stored_with_its_lines()
+    {
+        var response = await _client.PostAsJsonAsync("/api/resumes/text", new PastedResumeRequest(
+            "  Backend developer   \r\nFive years with ASP.NET Core and PostgreSQL\r\n\r\nDocker in production\n"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<ResumeResponse>();
+        Assert.Equal("Pasted text", created!.FileName);
+        Assert.Equal(0, created.PageCount);
+        Assert.Equal("Backend developer\nFive years with ASP.NET Core and PostgreSQL\n\nDocker in production", created.Text);
+        Assert.Equal(created, await _client.GetFromJsonAsync<ResumeResponse>(response.Headers.Location));
+    }
+
+    [Theory]
+    [InlineData(null, "Paste at least 50 characters of the resume.")]
+    [InlineData("   Too short.   ", "Paste at least 50 characters of the resume.")]
+    public async Task Pasted_text_must_be_long_enough_to_be_a_resume(string? text, string expected)
+    {
+        var response = await _client.PostAsJsonAsync("/api/resumes/text", new PastedResumeRequest(text));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal([expected], problem!.Errors["text"]);
+    }
+
+    [Fact]
+    public async Task Pasted_text_cannot_be_longer_than_a_resume()
+    {
+        var response = await _client.PostAsJsonAsync("/api/resumes/text", new PastedResumeRequest(new string('x', 40_001)));
+
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(["The text is longer than 40,000 characters, which is too long for a resume."], problem!.Errors["text"]);
     }
 
     [Fact]
