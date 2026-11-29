@@ -1,15 +1,32 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
-import { ComparePage } from './pages/ComparePage.tsx'
-import { ReportPage } from './pages/ReportPage.tsx'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+
+// Each page is its own file, fetched when it is first shown: a shared report link does not
+// load the upload form, and the start page does not load the report.
+const ComparePage = lazy(() => import('./pages/ComparePage.tsx').then((page) => ({ default: page.ComparePage })))
+const ReportPage = lazy(() => import('./pages/ReportPage.tsx').then((page) => ({ default: page.ReportPage })))
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<ComparePage />} />
-        <Route path="/analyses/:id" element={<ReportPage />} />
-        <Route path="*" element={<ComparePage />} />
-      </Routes>
+      <Pages />
     </BrowserRouter>
+  )
+}
+
+function Pages() {
+  const { pathname } = useLocation()
+
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<ComparePage />} />
+          <Route path="/analyses/:id" element={<ReportPage />} />
+          <Route path="*" element={<ComparePage />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   )
 }
