@@ -311,6 +311,35 @@ inside the browser, so they need no backend.
 cd frontend && npx playwright install chromium && npm run e2e
 ```
 
+### Load
+
+A k6 script ([`load/prooffit.js`](load/prooffit.js)) plays visitors arriving at a steady rate. Each
+uploads the sample resume, saves a vacancy (different each time, so no earlier report is
+reused), starts a comparison and polls until the report is ready. It runs against the Docker
+Compose stack, through the web server, with the keyword engine, so it measures the API, the
+queue and PostgreSQL rather than a hosted model. The results below are three-minute runs on a
+16-core desktop under Docker Desktop.
+
+| Peak rate | Requests | Failed | Upload p95 | Start p95 | Report ready, median / p95 |
+|---|---|---|---|---|---|
+| 60 comparisons a second | 36,027 | 0 | 10 ms | 11 ms | 111 ms / 127 ms |
+| 200 comparisons a second | 284,206 | 0 | 7 ms | 8 ms | 113 ms / 3.0 s |
+
+One instance completes about 130 comparisons a second, two at a time. Past that they wait in
+the queue, which shows as the longer p95 at 200 a second, while the requests themselves stay
+fast. Two at a time is deliberate: with the model engine each comparison spends model quota,
+and a second instance (record 0010) adds capacity. The first 200-a-second run found that
+nginx opened a new connection to the API for every request and ran out of local ports (35% of
+requests answered 502); it now keeps connections to the API open and reuses them.
+
+```bash
+docker compose -f docker-compose.yml -f load/compose.yml up -d --build
+docker compose -f docker-compose.yml -f load/compose.yml run --rm -e PEAK=60 k6
+```
+
+The second file raises the per-client rate limits, since every request comes from one
+container, and leaves out the model and GitHub. Never point the script at the public demo.
+
 ## API
 
 | Method | Path | Purpose |
