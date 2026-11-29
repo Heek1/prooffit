@@ -10,24 +10,28 @@
       "text": "React",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Listed as a skill with no work behind it; only a WordPress site is described."
     },
     {
       "text": "Kubernetes",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Listed as a skill only."
     },
     {
       "text": "Rust",
       "importance": "niceToHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Listed as a skill only."
     },
     {
       "text": "WordPress",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Built a WordPress site, line 3."
     },
     {

@@ -70,6 +70,12 @@ resume line that does not exist and any GitHub fact that was never gathered, and
 left with no evidence becomes "no evidence". A model cannot talk a requirement into the
 report as met.
 
+A line that exists is not yet a line about the requirement, so the model also quotes the
+words of each line it relies on. A line counts only if the quote is really in it, as whole
+words ("Java" is not found in "JavaScript"); a quote that is in exactly one other line moves
+the citation there, since a model sometimes numbers the line next to the one it means. The
+report marks the quoted words in each cited line.
+
 ## Design decisions
 
 Each has a longer record, with what it costs, in [docs/decisions](docs/decisions/README.md).
@@ -144,6 +150,23 @@ break: the original nine, the graduate, soft skills and the bare skills list. On
 twelve the earlier prompt scored 51 of 60. A first, broader wording of the rule read every
 short resume line as a list of skills and dropped the original nine from 42 of 43 to 38 of 43;
 the current wording keeps them at 42 of 43.
+
+Each met requirement is also labelled with the resume lines that show it, so the evaluator
+reports how many of the lines a verdict cites are among them, and, for a model, what the
+validator would have kept without checking quotes:
+
+| Engine | Cases run | Cited lines that show the requirement | Lines the quote check removed |
+|---|---|---|---|
+| Keyword baseline | 35 of 35 | 82 of 89 (92.1%) | (does not quote) |
+| Model (`gemini-3.5-flash`) | 12 of 35 | 44 of 44 (100%) | 0 |
+| Model (`qwen2.5:1.5b`, local Ollama) | 10 of 35 | 17 of 20 (85.0%) | 0 |
+
+On these cases the quote check removed nothing: neither model cited a line its quote was
+not in, and on those twelve cases `gemini-3.5-flash` scored 63 of 66. The small model's three
+wrong lines carry real quotes that are beside the point, such as the PostgreSQL line offered
+for Entity Framework Core. The check holds the model to the words it quotes and lets the
+report mark them; telling a real quote from a relevant one is what the line labels measure,
+and the next step would be a second, judging pass.
 
 An unsupported claim is a requirement reported as proven or partly proven when the label
 says there is no evidence: the mistake that matters most here. Most come from text that names

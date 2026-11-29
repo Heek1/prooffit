@@ -11,18 +11,21 @@
       "text": "Fintech or payments experience",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [1, 2, 3],
       "why": "Card processor reconciliation, line 2."
     },
     {
       "text": "Knowledge of PCI DSS",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Implemented PCI DSS controls, line 3."
     },
     {
       "text": "Master's degree in a technical field",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "MSc in Applied Mathematics, line 4."
     },
     {

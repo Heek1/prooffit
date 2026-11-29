@@ -13,30 +13,35 @@
       "text": "5+ years of frontend development",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [1],
       "why": "Six years as a frontend engineer, line 1."
     },
     {
       "text": "React and TypeScript",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Migration to React 18 and TypeScript, line 2."
     },
     {
       "text": "Experience building a design system or component library",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Component library in Storybook, line 3."
     },
     {
       "text": "Web performance optimisation",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "LCP cut from 4.1 s to 1.6 s, line 4."
     },
     {
       "text": "Automated testing of user interfaces",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "Playwright end-to-end and Jest unit tests, line 5."
     },
     {
@@ -49,6 +54,7 @@
       "text": "Mentoring",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [6],
       "why": "Mentored three juniors, line 6."
     },
     {

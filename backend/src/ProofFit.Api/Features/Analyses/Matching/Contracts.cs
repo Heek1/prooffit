@@ -15,12 +15,18 @@ public record Requirement(string Id, string Text, Importance Importance, int? Va
 /// </summary>
 /// <param name="ResumeLines">1-based resume lines offered as evidence. Null counts as none.</param>
 /// <param name="GitHubFacts">Ids of GitHub facts offered as evidence. Null counts as none.</param>
+/// <param name="Quotes">
+/// Words the matcher says it found in each line it cites. When given, a line counts only
+/// through a quote that really is in it, and <paramref name="ResumeLines"/> is not read. Null
+/// for a matcher that cites lines without quoting them.
+/// </param>
 public record ProposedMatch(
     string RequirementId,
     MatchStatus Status,
     string Reason,
     IReadOnlyList<int>? ResumeLines = null,
-    IReadOnlyList<string>? GitHubFacts = null);
+    IReadOnlyList<string>? GitHubFacts = null,
+    IReadOnlyList<ResumeQuote>? Quotes = null);
 
 public interface IRequirementExtractor
 {

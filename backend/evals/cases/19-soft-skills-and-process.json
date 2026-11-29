@@ -12,30 +12,35 @@
       "text": "People management experience",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [1],
       "why": "Team of seven, line 1."
     },
     {
       "text": "Hiring",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [1],
       "why": "Hired four engineers, line 1."
     },
     {
       "text": "Strong communication with stakeholders",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3, 4],
       "why": "Presented to the board, worked with customers, lines 3 and 4."
     },
     {
       "text": "Experience with international clients",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Customers in the US and Germany, line 4."
     },
     {
       "text": "Go",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "Line 5."
     },
     {

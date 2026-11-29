@@ -51,24 +51,28 @@
       "text": "React",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2."
     },
     {
       "text": "TypeScript",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [],
       "why": "Fact G1."
     },
     {
       "text": "PostgreSQL",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [],
       "why": "Fact G2."
     },
     {
       "text": "Docker and CI/CD",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [],
       "why": "Facts G3 and G4."
     },
     {

@@ -475,6 +475,7 @@ export interface components {
             reason: string;
             resumeLines: number[];
             gitHubFacts: string[];
+            quotes?: null | components["schemas"]["ResumeQuote"][];
         };
         RerunRequest: {
             requirements: null | components["schemas"]["RerunRequirement"][];
@@ -484,6 +485,11 @@ export interface components {
             importance: components["schemas"]["Importance"];
             /** Format: int32 */
             vacancyLine: null | number;
+        };
+        ResumeQuote: {
+            /** Format: int32 */
+            line: number;
+            text: string;
         };
         ResumeResponse: {
             /** Format: uuid */

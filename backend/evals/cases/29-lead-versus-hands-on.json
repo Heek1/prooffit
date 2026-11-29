@@ -18,30 +18,35 @@
       "text": "Java",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "Line 5: wrote Java services for four years."
     },
     {
       "text": "Spring Boot",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "Line 5."
     },
     {
       "text": "Go",
       "importance": "niceToHave",
       "expected": "partial",
+      "evidence": [4],
       "why": "Line 4: reviewed proposals for Go services; involvement, but not writing Go."
     },
     {
       "text": "Experience leading a team",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [1, 2],
       "why": "Lines 2 and 3."
     },
     {
       "text": "Mentoring",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3."
     }
   ]

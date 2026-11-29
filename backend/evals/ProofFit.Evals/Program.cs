@@ -93,9 +93,12 @@ var cases = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "cases"), 
     .ToList();
 string? stoppedAt = null;
 
-// confusion[expected][predicted]
 var statuses = new[] { MatchStatus.Confirmed, MatchStatus.Partial, MatchStatus.Missing };
-var confusion = statuses.ToDictionary(expected => expected, _ => statuses.ToDictionary(predicted => predicted, _ => 0));
+var tally = new Tally(statuses);
+// The same answers judged by the validator as it was before it checked quotes: every line
+// number that exists counts, whatever the quote. Shows what the quote check itself changes.
+var unquoted = new Tally(statuses);
+var quoting = false;
 
 Console.WriteLine($"Engine: {matcher.EngineName}");
 Console.WriteLine();
@@ -122,37 +125,39 @@ foreach (var (caseFile, evalCase) in cases)
         break;
     }
     var verdicts = EvidenceValidator.Validate(requirements, proposed, resume, facts);
+    var (correct, misses) = tally.Add(evalCase.Requirements, verdicts);
 
-    var correct = 0;
-    var misses = new List<string>();
-    for (var index = 0; index < verdicts.Count; index++)
-    {
-        var expected = evalCase.Requirements[index].Expected;
-        confusion[expected][verdicts[index].Status]++;
-        if (verdicts[index].Status == expected) correct++;
-        else misses.Add($"    {evalCase.Requirements[index].Text}: expected {expected}, got {verdicts[index].Status}. {verdicts[index].Reason}");
-    }
+    quoting |= proposed.Any(match => match.Quotes is not null);
+    var lineNumbersOnly = proposed
+        .Select(match => match.Quotes is null
+            ? match
+            : match with { ResumeLines = match.Quotes.Select(quote => quote.Line).ToList(), Quotes = null })
+        .ToList();
+    unquoted.Add(evalCase.Requirements, EvidenceValidator.Validate(requirements, lineNumbersOnly, resume, facts));
+
     Console.WriteLine($"{evalCase.Name,-30} {correct}/{verdicts.Count}");
     if (showMisses) misses.ForEach(Console.WriteLine);
 }
 
-var total = confusion.Values.Sum(row => row.Values.Sum());
-var right = statuses.Sum(status => confusion[status][status]);
-var accuracy = total == 0 ? 0 : (double)right / total;
-
-// The costliest mistake for this product: telling someone a requirement is met when
-// nothing shows it.
-var unsupported = confusion[MatchStatus.Missing][MatchStatus.Confirmed] + confusion[MatchStatus.Missing][MatchStatus.Partial];
+var accuracy = tally.Accuracy;
 
 Console.WriteLine();
-Console.WriteLine($"Accuracy: {right}/{total} ({accuracy:P1})");
-Console.WriteLine($"Unsupported claims: {unsupported} (verdict proven or partly proven, label missing)");
+Console.WriteLine($"Accuracy: {tally.Right}/{tally.Total} ({accuracy:P1})");
+Console.WriteLine($"Unsupported claims: {tally.Unsupported} (verdict proven or partly proven, label missing)");
+Console.WriteLine($"Evidence lines: {tally.Evidence}");
+if (quoting)
+{
+    Console.WriteLine();
+    Console.WriteLine("Without the quote check, counting every cited line that exists:");
+    Console.WriteLine($"  Accuracy: {unquoted.Right}/{unquoted.Total} ({unquoted.Accuracy:P1}), unsupported claims: {unquoted.Unsupported}");
+    Console.WriteLine($"  Evidence lines: {unquoted.Evidence}");
+}
 Console.WriteLine();
 Console.WriteLine($"{"expected \\ predicted",-22}{"confirmed",10}{"partial",10}{"missing",10}");
 foreach (var expected in statuses)
 {
     Console.WriteLine($"{expected.ToString().ToLowerInvariant(),-22}" +
-        string.Concat(statuses.Select(predicted => $"{confusion[expected][predicted],10}")));
+        string.Concat(statuses.Select(predicted => $"{tally.Confusion[expected][predicted],10}")));
 }
 
 if (stoppedAt is not null)
@@ -231,4 +236,57 @@ string? Option(string name)
 record EvalCase(string Name, string[] Resume, GitHubFact[]? GitHubFacts, LabelledRequirement[] Requirements);
 
 /// <param name="Why">The reasoning behind the label, for whoever reviews or extends the set.</param>
-record LabelledRequirement(string Text, Importance Importance, MatchStatus Expected, string Why);
+/// <param name="Evidence">
+/// For a requirement that is met or partly met, the resume lines that show it. A line cited
+/// outside this list exists but does not prove the requirement. Empty when only GitHub shows it.
+/// </param>
+record LabelledRequirement(string Text, Importance Importance, MatchStatus Expected, string Why, int[]? Evidence = null);
+
+/// <summary>Verdicts counted against the labels.</summary>
+class Tally(MatchStatus[] statuses)
+{
+    /// <summary>Confusion[expected][predicted].</summary>
+    public Dictionary<MatchStatus, Dictionary<MatchStatus, int>> Confusion { get; } =
+        statuses.ToDictionary(expected => expected, _ => statuses.ToDictionary(predicted => predicted, _ => 0));
+
+    private int _citedLines;
+    private int _relevantLines;
+
+    public int Total => Confusion.Values.Sum(row => row.Values.Sum());
+    public int Right => statuses.Sum(status => Confusion[status][status]);
+    public double Accuracy => Total == 0 ? 0 : (double)Right / Total;
+
+    // The costliest mistake for this product: telling someone a requirement is met when
+    // nothing shows it.
+    public int Unsupported => Confusion[MatchStatus.Missing][MatchStatus.Confirmed] + Confusion[MatchStatus.Missing][MatchStatus.Partial];
+
+    /// <summary>Of the lines cited for requirements that are met, how many show the requirement.</summary>
+    public string Evidence => _citedLines == 0
+        ? "none cited"
+        : $"{_relevantLines}/{_citedLines} ({(double)_relevantLines / _citedLines:P1}) of the lines cited for a met requirement show it";
+
+    /// <summary>Counts one case: the verdicts that are right, and a note on each wrong verdict or wrong line.</summary>
+    public (int Correct, List<string> Misses) Add(LabelledRequirement[] labels, IReadOnlyList<RequirementMatch> verdicts)
+    {
+        var correct = 0;
+        var misses = new List<string>();
+        for (var index = 0; index < verdicts.Count; index++)
+        {
+            var (label, verdict) = (labels[index], verdicts[index]);
+            Confusion[label.Expected][verdict.Status]++;
+            if (verdict.Status == label.Expected) correct++;
+            else misses.Add($"    {label.Text}: expected {label.Expected}, got {verdict.Status}. {verdict.Reason}");
+
+            // Lines are judged only where the label and the verdict both say the requirement is
+            // met at least in part; a wrong verdict is already counted above.
+            if (label.Evidence is { } relevant && label.Expected != MatchStatus.Missing && verdict.Status != MatchStatus.Missing)
+            {
+                _citedLines += verdict.ResumeLines.Count;
+                _relevantLines += verdict.ResumeLines.Count(relevant.Contains);
+                foreach (var line in verdict.ResumeLines.Where(line => !relevant.Contains(line)))
+                    misses.Add($"    {label.Text}: cites line {line}, which does not show it.");
+            }
+        }
+        return (correct, misses);
+    }
+}

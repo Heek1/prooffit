@@ -82,6 +82,12 @@
     clip-path: polygon(0 5%, 100% 0, calc(100% - 2px) 100%, 1.5px 95%);
   }
 
+  /* The words of a cited line that a verdict quotes: underlined in marker, lighter than a cited line. */
+  .quoted {
+    color: inherit;
+    background: linear-gradient(var(--color-marker), var(--color-marker)) left 92% / 100% 38% no-repeat;
+  }
+
   /* The word the product is about, marked in the headline the way evidence is marked. */
   .marked {
     padding-inline: 0.1em;

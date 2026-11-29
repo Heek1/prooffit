@@ -8,6 +8,7 @@ import {
   lastPushed,
   reportSummary,
   progressSteps,
+  quotedSpans,
   remainder,
   stepState,
   weight,
@@ -148,5 +149,28 @@ describe('reportSummary', () => {
       '',
       'Full report: https://prooffit.onrender.com/analyses/a1 (available until Nov 21, 2026)',
     ].join('\n'))
+  })
+})
+
+describe('quoted spans', () => {
+  it('cuts a line into the quoted words and the words around them', () => {
+    expect(quotedSpans('Built APIs with ASP.NET Core on PostgreSQL', ['PostgreSQL', 'ASP.NET Core'])).toEqual([
+      { text: 'Built APIs with ', quoted: false },
+      { text: 'ASP.NET Core', quoted: true },
+      { text: ' on ', quoted: false },
+      { text: 'PostgreSQL', quoted: true },
+    ])
+  })
+
+  it('leaves a line whole when there is nothing to mark, or the quote is not in it', () => {
+    expect(quotedSpans('Docker', [])).toEqual([{ text: 'Docker', quoted: false }])
+    expect(quotedSpans('Docker', ['Kubernetes'])).toEqual([{ text: 'Docker', quoted: false }])
+  })
+
+  it('skips a quote that overlaps one already marked', () => {
+    expect(quotedSpans('React and TypeScript', ['React and', 'and TypeScript'])).toEqual([
+      { text: 'React and', quoted: true },
+      { text: ' TypeScript', quoted: false },
+    ])
   })
 })

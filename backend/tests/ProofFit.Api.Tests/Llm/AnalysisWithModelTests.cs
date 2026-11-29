@@ -37,9 +37,9 @@ public class AnalysisWithModelTests(ApiFactory factory)
         // leadership on a GitHub fact that was never gathered. Only Docker is real.
         _gemini.MatchAnswer = """
             { "matches": [
-                { "requirementId": "R1", "status": "confirmed", "reason": "Kubernetes experience on line 7.", "resumeLines": [7], "gitHubFacts": [] },
-                { "requirementId": "R2", "status": "partial", "reason": "Leads projects on GitHub.", "resumeLines": [], "gitHubFacts": ["G9"] },
-                { "requirementId": "R3", "status": "confirmed", "reason": "Containerised services with Docker.", "resumeLines": [2], "gitHubFacts": [] }
+                { "requirementId": "R1", "status": "confirmed", "reason": "Kubernetes experience on line 7.", "evidence": [{ "line": 7, "quote": "Kubernetes" }], "gitHubFacts": [] },
+                { "requirementId": "R2", "status": "partial", "reason": "Leads projects on GitHub.", "evidence": [], "gitHubFacts": ["G9"] },
+                { "requirementId": "R3", "status": "confirmed", "reason": "Containerised services with Docker.", "evidence": [{ "line": 2, "quote": "Docker" }], "gitHubFacts": [] }
             ] }
             """;
 
@@ -104,7 +104,7 @@ public class AnalysisWithModelTests(ApiFactory factory)
     {
         _gemini.ExtractAnswer = """{ "requirements": [{ "text": "Docker", "importance": "must", "line": 4 }] }""";
         _gemini.MatchAnswer = """
-            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "resumeLines": [2], "gitHubFacts": [] }] }
+            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "evidence": [{ "line": 2, "quote": "Docker" }], "gitHubFacts": [] }] }
             """;
         var client = WithModel();
 
@@ -134,7 +134,7 @@ public class AnalysisWithModelTests(ApiFactory factory)
         _gemini.Refuse = false;
         _gemini.ExtractAnswer = """{ "requirements": [{ "text": "Docker", "importance": "must", "line": 4 }] }""";
         _gemini.MatchAnswer = """
-            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "resumeLines": [2], "gitHubFacts": [] }] }
+            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "evidence": [{ "line": 2, "quote": "Docker" }], "gitHubFacts": [] }] }
             """;
         var retried = await client.AnalyseAsync(Resume("the retry test"), Vacancy);
 
@@ -149,7 +149,7 @@ public class AnalysisWithModelTests(ApiFactory factory)
         _gemini.Refuse = true;
         _second.ExtractAnswer = """{ "requirements": [{ "text": "Docker", "importance": "must", "line": 4 }] }""";
         _second.MatchAnswer = """
-            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "resumeLines": [2], "gitHubFacts": [] }] }
+            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "evidence": [{ "line": 2, "quote": "Docker" }], "gitHubFacts": [] }] }
             """;
 
         var analysis = await WithModel(gemini: true, second: true).AnalyseAsync(Resume("the second provider test"), Vacancy);
@@ -169,7 +169,7 @@ public class AnalysisWithModelTests(ApiFactory factory)
     {
         _second.ExtractAnswer = """{ "requirements": [{ "text": "Docker", "importance": "must", "line": 4 }] }""";
         _second.MatchAnswer = """
-            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "resumeLines": [2], "gitHubFacts": [] }] }
+            { "matches": [{ "requirementId": "R1", "status": "confirmed", "reason": "Line 2.", "evidence": [{ "line": 2, "quote": "Docker" }], "gitHubFacts": [] }] }
             """;
 
         var analysis = await WithModel(gemini: false, second: true).AnalyseAsync(Resume("the local model test"), Vacancy);

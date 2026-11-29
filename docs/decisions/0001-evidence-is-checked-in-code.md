@@ -8,6 +8,8 @@ The product promises that a requirement is shown as met only when something in t
 
 Every matcher returns proposals, not verdicts. `EvidenceValidator` keeps a cited resume line only if it exists and is not blank, and a GitHub fact only if it was gathered for this comparison. A proven or partly proven proposal left with no evidence becomes "no evidence". The validator can only take a claim away, never add one.
 
+A matcher that quotes (the model does) also names the words of each line it relies on. The line is kept only when those words are in it, as whole words; a quote found in exactly one other line moves the citation to that line.
+
 ## Consequences
 
-The promise holds whichever engine runs and whatever a prompt says; it is covered by example tests and by property tests over generated, deliberately wrong proposals. The validator cannot tell whether a real line is relevant to the requirement; that is measured by the evaluation set instead.
+The promise holds whichever engine runs and whatever a prompt says; it is covered by example tests and by property tests over generated, deliberately wrong proposals. The quote check catches a citation of the wrong line, but not a quote that is real and beside the point ("worked alongside developers who used React"); whether cited lines are relevant is measured by the evaluation set, whose labels name the lines that show each requirement.

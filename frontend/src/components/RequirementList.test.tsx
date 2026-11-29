@@ -47,6 +47,16 @@ describe('the list of requirements', () => {
     expect(within(kubernetes).queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('marks the words of a cited line that the verdict quotes', () => {
+    const quoted = requirement({
+      id: 'R1', text: 'Docker', status: 'confirmed', resumeLines: [2], quotes: [{ line: 2, text: 'Docker' }],
+    })
+    render(<RequirementList requirements={[quoted]} resumeLines={resumeLines} facts={[]} selectedId={null} onSelect={() => {}} />)
+
+    const mark = screen.getByText('Docker', { selector: 'mark' })
+    expect(mark.parentElement).toHaveTextContent('Containerised services with Docker')
+  })
+
   it('reports the requirement chosen and marks the selected one as pressed', async () => {
     const onSelect = vi.fn()
     render(<RequirementList requirements={requirements} resumeLines={resumeLines} facts={[]} selectedId="R3" onSelect={onSelect} />)

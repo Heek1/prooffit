@@ -13,36 +13,42 @@
       "text": "Kubernetes in production",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Forty services on EKS, line 2."
     },
     {
       "text": "Infrastructure as code",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Terraform for all infrastructure, line 3."
     },
     {
       "text": "AWS",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "EKS is an AWS service, line 2."
     },
     {
       "text": "CI/CD pipelines",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "GitLab CI with canary releases, line 4."
     },
     {
       "text": "Monitoring and alerting",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [6],
       "why": "Prometheus and Grafana, line 6."
     },
     {
       "text": "Incident response",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [5],
       "why": "On call, wrote runbooks, line 5."
     },
     {

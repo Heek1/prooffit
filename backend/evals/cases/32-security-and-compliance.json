@@ -12,18 +12,21 @@
       "text": "Knowledge of the OWASP Top 10",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Line 2: fixed scan findings, which shows practice with web vulnerabilities, but the Top 10 itself is not named."
     },
     {
       "text": "OAuth 2.0 / OpenID Connect",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3."
     },
     {
       "text": "GDPR",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4: applied it in data processing."
     },
     {

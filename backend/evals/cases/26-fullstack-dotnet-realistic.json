@@ -20,36 +20,42 @@
       "text": "5+ years of commercial experience with C# and .NET",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2, 4, 5, 6, 7, 8, 9, 13],
       "why": "Only the current job, March 2022 on and so under five years, names .NET; the earlier job names Angular and Azure, not C#. The years are not shown in full."
     },
     {
       "text": "ASP.NET Core Web API",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [6],
       "why": "Line 6: designed REST APIs in ASP.NET Core."
     },
     {
       "text": "Entity Framework Core",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [7],
       "why": "Line 7."
     },
     {
       "text": "PostgreSQL",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [7, 13],
       "why": "SQL Server only (line 7): a neighbouring relational database."
     },
     {
       "text": "Angular or React",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [10],
       "why": "Line 10: Angular 12 back office; one alternative is enough."
     },
     {
       "text": "Microsoft Azure",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [11],
       "why": "Line 11: Azure Functions and Service Bus."
     },
     {

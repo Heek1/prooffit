@@ -12,30 +12,35 @@
       "text": "React",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2."
     },
     {
       "text": "TypeScript",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2."
     },
     {
       "text": "Unit testing of components",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3: Jest and Testing Library."
     },
     {
       "text": "Tailwind CSS",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4."
     },
     {
       "text": "Next.js",
       "importance": "niceToHave",
       "expected": "partial",
+      "evidence": [5],
       "why": "Line 5: learning it on a course, not yet used at work."
     },
     {

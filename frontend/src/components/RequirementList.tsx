@@ -1,5 +1,5 @@
 import type { GitHubFact, Importance, RequirementMatch } from '../api.ts'
-import { STATUS_LABEL, lastPushed } from '../report.ts'
+import { STATUS_LABEL, lastPushed, quotedSpans } from '../report.ts'
 
 type RequirementListProps = {
   requirements: RequirementMatch[]
@@ -84,7 +84,12 @@ function RequirementRow({ requirement, resumeLines, facts, selected, onSelect }:
                   <span className="sr-only">Resume line </span>
                   {line}
                 </span>
-                <span className="font-serif text-[0.95rem] leading-relaxed">{resumeLines[line - 1]}</span>
+                <span className="font-serif text-[0.95rem] leading-relaxed">
+                  <QuotedLine
+                    text={resumeLines[line - 1] ?? ''}
+                    quotes={(requirement.quotes ?? []).filter((quote) => quote.line === line).map((quote) => quote.text)}
+                  />
+                </span>
               </li>
             ))}
             {cited.map((fact) => (
@@ -96,6 +101,19 @@ function RequirementRow({ requirement, resumeLines, facts, selected, onSelect }:
         )}
       </div>
     </li>
+  )
+}
+
+/** A resume line with the words the verdict rests on marked. */
+function QuotedLine({ text, quotes }: { text: string; quotes: string[] }) {
+  return quotedSpans(text, quotes).map((span, index) =>
+    span.quoted ? (
+      <mark key={index} className="quoted">
+        {span.text}
+      </mark>
+    ) : (
+      span.text
+    ),
   )
 }
 

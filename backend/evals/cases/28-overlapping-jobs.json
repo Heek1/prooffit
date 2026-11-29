@@ -11,24 +11,28 @@
       "text": "3+ years of Go",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2, 3],
       "why": "The two Go periods overlap: January 2023 to December 2024 is two years, not three and a half."
     },
     {
       "text": "2+ years of Go",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2, 3],
       "why": "Two years of Go by the dates, overlaps counted once."
     },
     {
       "text": "4+ years of commercial experience",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2, 3, 4],
       "why": "2020 to 2022 plus 2023 to 2024 is five years of work."
     },
     {
       "text": "PHP",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4."
     },
     {

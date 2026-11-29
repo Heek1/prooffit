@@ -11,30 +11,35 @@
       "text": "Досвід роботи з Node.js від 2 років",
       "importance": "mustHave",
       "expected": "partial",
+      "evidence": [2],
       "why": "Node.js work is shown, but the resume gives no duration."
     },
     {
       "text": "NestJS",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [2],
       "why": "Line 2."
     },
     {
       "text": "Знання PostgreSQL",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Line 3."
     },
     {
       "text": "Redis",
       "importance": "niceToHave",
       "expected": "confirmed",
+      "evidence": [3],
       "why": "Caching with Redis, line 3."
     },
     {
       "text": "Docker",
       "importance": "mustHave",
       "expected": "confirmed",
+      "evidence": [4],
       "why": "Line 4."
     },
     {
