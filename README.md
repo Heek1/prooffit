@@ -22,7 +22,8 @@ checks the evidence and computes the score.
 
 ## What it does
 
-- **Reads the vacancy** and lists what it requires, split into must-haves and nice-to-haves.
+- **Reads the vacancy**, pasted or fetched from a link to the posting, and lists what it
+  requires, split into must-haves and nice-to-haves.
 - **Reads the resume** from a PDF, a Word document or pasted text, and keeps it as numbered
   lines, so evidence can be cited.
 - **Scans a GitHub profile**, if a username is given, for the skills its public code shows.
@@ -387,6 +388,7 @@ container, and leaves out the model and GitHub. Never point the script at the pu
 | `POST` | `/api/resumes/text` | Store a resume pasted as text: `{ "text" }`, 50 to 40,000 characters, lines kept |
 | `GET` | `/api/resumes/{id}` | A stored resume |
 | `POST` | `/api/vacancies` | Save a vacancy: `{ "title", "text" }`, text of 50 to 20,000 characters |
+| `POST` | `/api/vacancies/from-url` | Read a posting from a link: `{ "url" }`. Returns `{ "title", "text", "truncated" }` to check and edit; nothing is stored. Only public internet addresses on the standard ports are fetched, redirects included (at most 3), up to 2 MB and 10 seconds |
 | `GET` | `/api/vacancies/{id}` | A stored vacancy |
 | `POST` | `/api/analyses` | Start a comparison: `{ "resumeId", "vacancyId", "gitHubLogin"? }`; returns 202 |
 | `GET` | `/api/analyses/{id}` | A comparison with its documents and, once finished, its report |
@@ -411,7 +413,7 @@ backend/
     Data/                    EF Core context and migrations
     Features/
       Resumes/               PDF and Word upload, pasted text, text extraction
-      Vacancies/
+      Vacancies/             pasted vacancies, and reading one from a link (public addresses only)
       Analyses/              endpoints, background worker, runner
         Matching/            both engines, evidence validation, scoring, skill catalog
       GitHub/                profile scanner and its detection rules
