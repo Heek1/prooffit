@@ -44,7 +44,7 @@ public class PdfTextExtractorTests
     {
         var pages = Enumerable.Range(1, Limits.ResumePages + 1).Select(n => new[] { $"Page {n}" }).ToArray();
 
-        var error = Assert.Throws<PdfReadException>(() => _extractor.Extract(new MemoryStream(TestPdf.WithPages(pages))));
+        var error = Assert.Throws<ResumeReadException>(() => _extractor.Extract(new MemoryStream(TestPdf.WithPages(pages))));
 
         Assert.Contains($"at most {Limits.ResumePages}", error.Message);
     }
@@ -65,7 +65,7 @@ public class PdfTextExtractorTests
         var line = new string('x', 400);
         var pages = Enumerable.Range(1, 3).Select(_ => Enumerable.Repeat(line, 35).ToArray()).ToArray();
 
-        var error = Assert.Throws<PdfReadException>(() => _extractor.Extract(new MemoryStream(TestPdf.WithPages(pages))));
+        var error = Assert.Throws<ResumeReadException>(() => _extractor.Extract(new MemoryStream(TestPdf.WithPages(pages))));
 
         Assert.Contains("too long for a resume", error.Message);
     }
@@ -75,7 +75,7 @@ public class PdfTextExtractorTests
     {
         var slow = new PdfTextExtractor(readTime: TimeSpan.Zero);
 
-        var error = Assert.Throws<PdfReadException>(() => slow.Extract(new MemoryStream(TestPdf.WithLines("Experience"))));
+        var error = Assert.Throws<ResumeReadException>(() => slow.Extract(new MemoryStream(TestPdf.WithLines("Experience"))));
 
         Assert.Contains("took too long", error.Message);
     }
@@ -85,6 +85,6 @@ public class PdfTextExtractorTests
     {
         var notPdf = Encoding.UTF8.GetBytes("This is a plain text file, not a PDF.");
 
-        Assert.Throws<PdfReadException>(() => _extractor.Extract(new MemoryStream(notPdf)));
+        Assert.Throws<ResumeReadException>(() => _extractor.Extract(new MemoryStream(notPdf)));
     }
 }

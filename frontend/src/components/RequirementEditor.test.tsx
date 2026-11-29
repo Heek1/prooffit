@@ -41,7 +41,9 @@ describe('editing the requirements', () => {
   })
 
   it('compares again with the corrected list and opens the new report', async () => {
-    rerun.mockResolvedValue({ id: 'a2', createdAt: '2026-11-28T10:00:00Z' } as Analysis)
+    // Made just now: the history drops comparisons older than a day.
+    const createdAt = new Date().toISOString()
+    rerun.mockResolvedValue({ id: 'a2', createdAt } as Analysis)
     renderEditor()
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove requirement 2' }))
@@ -55,7 +57,7 @@ describe('editing the requirements', () => {
       { text: 'Terraform', importance: 'niceToHave', vacancyLine: null },
     ])
     expect(await screen.findByText('New report page')).toBeInTheDocument()
-    expect(listRecent()).toEqual([{ id: 'a2', title: 'Backend developer (edited)', createdAt: '2026-11-28T10:00:00Z', score: null }])
+    expect(listRecent()).toEqual([{ id: 'a2', title: 'Backend developer (edited)', createdAt, score: null }])
   })
 
   it('leaves out blank requirements and refuses an empty list', async () => {
