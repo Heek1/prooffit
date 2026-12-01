@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { LanguageToggle } from '../i18n/LanguageProvider.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 
 /** The frame every page shares: the product name linking home, and an optional action beside it. */
@@ -16,7 +17,8 @@ export function PageShell({ action, children }: { action?: ReactNode; children: 
           </svg>
           ProofFit
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <LanguageToggle />
           <ThemeToggle />
           {action}
         </div>

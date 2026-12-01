@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError, rerunAnalysis, type Importance, type RequirementMatch } from '../api.ts'
 import { remember } from '../history.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { ErrorList } from './Sheet.tsx'
 
 const MAX_REQUIREMENTS = 40
@@ -24,6 +25,7 @@ const field = 'block w-full rounded-sm border border-field bg-input px-3 py-2 ho
  */
 export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCancel }: RequirementEditorProps) {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const headingId = useId()
   const [nextKey, setNextKey] = useState(requirements.length)
   const [drafts, setDrafts] = useState<Draft[]>(() =>
@@ -46,7 +48,7 @@ export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCa
 
     const kept = drafts.filter((draft) => draft.text.trim().length > 0)
     if (kept.length === 0) {
-      setErrors(['Keep at least one requirement.'])
+      setErrors([t.editor.keepOne])
       return
     }
 
@@ -57,10 +59,10 @@ export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCa
         analysisId,
         kept.map(({ text, importance, vacancyLine }) => ({ text: text.trim(), importance, vacancyLine })),
       )
-      remember({ id: started.id, title: `${vacancyTitle} (edited)`, createdAt: started.createdAt, score: null })
+      remember({ id: started.id, title: t.editor.edited(vacancyTitle), createdAt: started.createdAt, score: null })
       await navigate(`/analyses/${started.id}`)
     } catch (error) {
-      setErrors(error instanceof ApiError ? error.messages : ['The comparison could not be started. Try again.'])
+      setErrors(error instanceof ApiError ? error.messages : [t.editor.failed])
       setSaving(false)
     }
   }
@@ -68,10 +70,10 @@ export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCa
   return (
     <form onSubmit={submit} aria-labelledby={headingId} className="border-l-4 border-ink bg-sheet px-5 py-4">
       <h2 id={headingId} className="font-semibold">
-        Edit requirements
+        {t.editor.title}
       </h2>
       <p className="mt-1 text-sm text-ink-soft">
-        Fix how the vacancy was read, then compare again. The resume and GitHub evidence are checked the same way.
+        {t.editor.hint}
       </p>
 
       <ol className="mt-4 space-y-2">
@@ -81,25 +83,25 @@ export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCa
               value={draft.text}
               onChange={(event) => update(draft.key, { text: event.target.value })}
               maxLength={MAX_LENGTH}
-              aria-label={`Requirement ${index + 1}`}
+              aria-label={t.editor.requirement(index + 1)}
               className={field}
             />
             <select
               value={draft.importance}
               onChange={(event) => update(draft.key, { importance: event.target.value as Importance })}
-              aria-label={`Importance of requirement ${index + 1}`}
+              aria-label={t.editor.importance(index + 1)}
               className="rounded-sm border border-field bg-input px-2 py-2 text-sm hover:border-ink"
             >
-              <option value="mustHave">Must have</option>
-              <option value="niceToHave">Nice to have</option>
+              <option value="mustHave">{t.importance.mustHave}</option>
+              <option value="niceToHave">{t.importance.niceToHave}</option>
             </select>
             <button
               type="button"
               onClick={() => setDrafts((current) => current.filter((item) => item.key !== draft.key))}
-              aria-label={`Remove requirement ${index + 1}`}
+              aria-label={t.editor.remove(index + 1)}
               className="cursor-pointer px-2 py-2 text-sm font-medium underline underline-offset-4 hover:decoration-2"
             >
-              Remove
+              {t.editor.removeButton}
             </button>
           </li>
         ))}
@@ -112,7 +114,7 @@ export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCa
           disabled={drafts.length >= MAX_REQUIREMENTS}
           className="cursor-pointer text-sm font-medium underline underline-offset-4 hover:decoration-2 disabled:cursor-default disabled:opacity-50"
         >
-          Add a requirement
+          {t.editor.add}
         </button>
         <span className="grow" />
         <button
@@ -121,14 +123,14 @@ export function RequirementEditor({ analysisId, vacancyTitle, requirements, onCa
           disabled={saving}
           className="cursor-pointer px-2 py-2 font-medium underline underline-offset-4 hover:decoration-2"
         >
-          Cancel
+          {t.editor.cancel}
         </button>
         <button
           type="submit"
           disabled={saving}
           className="cursor-pointer rounded-sm border border-ink bg-marker px-5 py-2 font-medium hover:bg-marker-deep disabled:cursor-default disabled:opacity-60"
         >
-          {saving ? 'Starting…' : 'Compare again'}
+          {saving ? t.editor.starting : t.editor.again}
         </button>
       </div>
       <ErrorList messages={errors} />

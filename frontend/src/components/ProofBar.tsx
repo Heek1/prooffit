@@ -1,13 +1,15 @@
 import type { RequirementMatch } from '../api.ts'
-import { countByStatus, STATUS_LABEL, weight } from '../report.ts'
+import { useLanguage } from '../i18n/language.ts'
+import { countByStatus, weight } from '../report.ts'
 
 /**
  * The whole comparison at a glance: one segment per requirement, twice as wide for a
  * must-have, filled when proven, half-filled when partly proven, empty when not.
  */
 export function ProofBar({ requirements }: { requirements: RequirementMatch[] }) {
+  const { t } = useLanguage()
   const counts = countByStatus(requirements)
-  const summary = `${counts.confirmed} proven, ${counts.partial} partly proven, ${counts.missing} without evidence`
+  const summary = t.report.proofBar(counts.confirmed, counts.partial, counts.missing)
 
   return (
     <div>
@@ -15,7 +17,7 @@ export function ProofBar({ requirements }: { requirements: RequirementMatch[] })
         {requirements.map((requirement) => (
           <span
             key={requirement.id}
-            title={`${requirement.text}: ${STATUS_LABEL[requirement.status]}`}
+            title={`${requirement.text}: ${t.status[requirement.status]}`}
             style={{ flexGrow: weight(requirement) }}
             className={`mark mark-${requirement.status} h-auto w-auto basis-0`}
           />
@@ -26,7 +28,7 @@ export function ProofBar({ requirements }: { requirements: RequirementMatch[] })
         {(['confirmed', 'partial', 'missing'] as const).map((status) => (
           <li key={status} className="flex items-center gap-2">
             <span className={`mark mark-${status}`} aria-hidden="true" />
-            {STATUS_LABEL[status]}
+            {t.status[status]}
           </li>
         ))}
       </ul>

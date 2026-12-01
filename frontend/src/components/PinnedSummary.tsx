@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import type { RequirementMatch } from '../api.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { countByStatus, weight } from '../report.ts'
 
 /**
@@ -18,6 +19,7 @@ export function PinnedSummary({
   heading: RefObject<HTMLElement | null>
 }) {
   const shown = useScrolledPast(heading)
+  const { t } = useLanguage()
   if (!shown) return null
 
   const { confirmed } = countByStatus(requirements)
@@ -29,9 +31,9 @@ export function PinnedSummary({
     >
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="font-medium tabular-nums">
-          {confirmed} of {requirements.length} proven
+          {t.report.pinned(confirmed, requirements.length)}
         </span>
-        <span className="text-ink-soft tabular-nums">Score {score}</span>
+        <span className="text-ink-soft tabular-nums">{t.report.pinnedScore(score)}</span>
       </div>
       <div className="mt-1.5 flex h-2 gap-0.5">
         {requirements.map((requirement) => (

@@ -6,7 +6,8 @@ const POLL_INTERVAL_MS = 1500
 type State =
   | { phase: 'loading' }
   | { phase: 'ready'; analysis: Analysis }
-  | { phase: 'error'; message: string }
+  /** A message from the server, or null when the page should say it in its own words. */
+  | { phase: 'error'; reason: 'notFound' | 'failed'; message: string | null }
 
 const isFinished = (analysis: Pick<Analysis, 'status'>) =>
   analysis.status === 'completed' || analysis.status === 'failed'
@@ -34,11 +35,8 @@ export function useAnalysis(id: string): State {
         const notFound = error instanceof ApiError && error.status === 404
         setState({
           phase: 'error',
-          message: notFound
-            ? 'This comparison does not exist. Check the address, or start a new one.'
-            : error instanceof ApiError
-              ? error.message
-              : 'The comparison could not be loaded.',
+          reason: notFound ? 'notFound' : 'failed',
+          message: !notFound && error instanceof ApiError ? error.message : null,
         })
         return null
       }

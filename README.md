@@ -32,6 +32,10 @@ checks the evidence and computes the score.
 - **Scores the match** from 0 to 100, with must-haves counting double.
 - **Goes with you**: a summary in plain text for an email or a note, or a PDF of the report
   with each requirement, its reason and its evidence.
+- **Speaks English or Ukrainian**, following the browser or a switch in the header, in a light
+  or dark theme. The interface is translated; what the server writes (verdict reasons, notes,
+  error messages) is still in English.
+- **Ranks several vacancies** against one resume, on a shortlist sorted by score.
 
 Choosing a requirement in the report draws a thread to each line it cites in the resume and
 each fact it cites from GitHub, and marks the line of the vacancy the requirement was read

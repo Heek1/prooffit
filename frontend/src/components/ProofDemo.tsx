@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { MatchStatus } from '../api.ts'
-import { STATUS_LABEL } from '../report.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { EvidenceThreads } from './EvidenceThreads.tsx'
 
 // A small, made-up comparison. It runs on the real report pieces (marks, cited lines,
@@ -25,6 +25,7 @@ const STEP_MS = 2600
 
 /** The proof mechanism in miniature: each requirement in turn reaches for its evidence. */
 export function ProofDemo() {
+  const { t } = useLanguage()
   const [index, setIndex] = useState(0)
   // Requirements show their verdict only once the demo has reached them.
   const [reached, setReached] = useState(1)
@@ -64,7 +65,7 @@ export function ProofDemo() {
               >
                 <span className={`mark translate-y-0.5 ${shown ? `mark-${requirement.status}` : 'mark-pending'}`} />
                 <span className="flex-1 font-medium">{requirement.text}</span>
-                <span className="shrink-0 text-sm text-ink-soft">{shown ? STATUS_LABEL[requirement.status] : ''}</span>
+                <span className="shrink-0 text-sm text-ink-soft">{shown ? t.status[requirement.status] : ''}</span>
               </li>
             )
           })}
@@ -92,13 +93,13 @@ export function ProofDemo() {
       </div>
 
       <figcaption className="mt-3 flex items-center justify-between gap-4 text-sm text-ink-soft">
-        <span>An example: every verdict points at the line that backs it, or says there is none.</span>
+        <span>{t.demo.caption}</span>
         <button
           type="button"
           onClick={() => setPlaying((value) => !value)}
           className="min-h-11 shrink-0 cursor-pointer px-2 font-medium text-ink underline underline-offset-4 hover:decoration-2"
         >
-          {playing ? 'Pause' : 'Play'}
+          {playing ? t.demo.pause : t.demo.play}
         </button>
       </figcaption>
     </figure>

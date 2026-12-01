@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { useLanguage } from '../i18n/language.ts'
 import { nextTheme, readTheme, saveTheme, type ThemeChoice } from '../theme.ts'
-
-const LABEL: Record<ThemeChoice, string> = { system: 'Auto', light: 'Light', dark: 'Dark' }
 
 /** One button that steps through the system's theme, light and dark. */
 export function ThemeToggle() {
   const [choice, setChoice] = useState<ThemeChoice>(() => readTheme())
+  const { t } = useLanguage()
+  const label = t.shell.themes[choice]
 
   return (
     <button
@@ -15,11 +16,11 @@ export function ThemeToggle() {
         saveTheme(next)
         setChoice(next)
       }}
-      aria-label={`Colour theme: ${LABEL[choice]}. Change it`}
+      aria-label={t.shell.themeLabel(label)}
       className="flex cursor-pointer items-center gap-1.5 rounded-sm border border-field px-2.5 py-1 text-sm font-medium hover:border-ink print:hidden"
     >
       <Icon choice={choice} />
-      {LABEL[choice]}
+      {label}
     </button>
   )
 }
