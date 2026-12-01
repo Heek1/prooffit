@@ -8,6 +8,7 @@
 //   dotnet run --project evals/ProofFit.Evals -- --from 10             start at the case file named 10-...
 //   dotnet run --project evals/ProofFit.Evals -- --only 05,13,21       run only the case files named 05-..., 13-... and 21-...
 //   dotnet run --project evals/ProofFit.Evals -- --show-misses        list every wrong verdict with its reason
+//   dotnet run --project evals/ProofFit.Evals -- --markdown out.md     also write the figures as a markdown summary
 //   dotnet run --project evals/ProofFit.Evals -- --suite extraction    measure reading requirements from vacancies
 //   ... --suite extraction --min-recall 0.7 --min-precision 0.8        fail below these
 //
@@ -99,6 +100,7 @@ var tally = new Tally(statuses);
 // number that exists counts, whatever the quote. Shows what the quote check itself changes.
 var unquoted = new Tally(statuses);
 var quoting = false;
+var perCase = new List<(string Name, string Result)>();
 
 Console.WriteLine($"Engine: {matcher.EngineName}");
 Console.WriteLine();
@@ -122,6 +124,7 @@ foreach (var (caseFile, evalCase) in cases)
     {
         stoppedAt = caseFile;
         Console.WriteLine($"{evalCase.Name,-30} not run: {ex.Message}");
+        perCase.Add((evalCase.Name, $"not run: {ex.Message}"));
         break;
     }
     var verdicts = EvidenceValidator.Validate(requirements, proposed, resume, facts);
@@ -136,6 +139,7 @@ foreach (var (caseFile, evalCase) in cases)
     unquoted.Add(evalCase.Requirements, EvidenceValidator.Validate(requirements, lineNumbersOnly, resume, facts));
 
     Console.WriteLine($"{evalCase.Name,-30} {correct}/{verdicts.Count}");
+    perCase.Add((evalCase.Name, $"{correct}/{verdicts.Count}"));
     if (showMisses) misses.ForEach(Console.WriteLine);
 }
 
@@ -158,6 +162,22 @@ foreach (var expected in statuses)
 {
     Console.WriteLine($"{expected.ToString().ToLowerInvariant(),-22}" +
         string.Concat(statuses.Select(predicted => $"{tally.Confusion[expected][predicted],10}")));
+}
+
+// A summary for a CI run's page: the figures and each case's result.
+if (Option("--markdown") is { } markdownPath)
+{
+    var markdown = new System.Text.StringBuilder();
+    markdown.AppendLine($"### Matching evaluation: {matcher.EngineName}").AppendLine();
+    markdown.AppendLine("| | |").AppendLine("|---|---|");
+    markdown.AppendLine($"| Accuracy | {tally.Right} of {tally.Total} ({accuracy:P1}) |");
+    markdown.AppendLine($"| Unsupported claims | {tally.Unsupported} |");
+    markdown.AppendLine($"| Evidence lines | {tally.Evidence} |");
+    if (quoting) markdown.AppendLine($"| Without the quote check | {unquoted.Right} of {unquoted.Total}, evidence lines {unquoted.Evidence} |");
+    if (stoppedAt is not null) markdown.AppendLine($"| Stopped early | at {stoppedAt}, usually the daily quota |");
+    markdown.AppendLine().AppendLine("| Case | Correct |").AppendLine("|---|---|");
+    foreach (var (name, result) in perCase) markdown.AppendLine($"| {name} | {result} |");
+    File.WriteAllText(markdownPath, markdown.ToString());
 }
 
 if (stoppedAt is not null)

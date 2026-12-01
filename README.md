@@ -213,6 +213,13 @@ quota runs out the run stops with the cases it finished and prints where to resu
 evaluate another provider instead, set `LLM_BASE_URL` (for a local Ollama,
 `http://localhost:11434/v1`) and `LLM_MODEL`, with `LLM_API_KEY` if it needs one.
 
+The `Model evaluation` workflow does the same every Monday on ten cases that cover each way
+matching goes wrong, so a change on the provider's side shows up as a drop in the figures. It
+fails below 80% accuracy, treats a run cut short by the quota as a warning, and keeps the log
+and a summary for 90 days. It needs a `GEMINI_API_KEY` repository secret, best a key of its
+own so the demo's quota is not spent; without one it says so and skips. Run it by hand from
+the Actions tab to choose other cases or another model.
+
 ### Reading requirements from a vacancy
 
 The cases above give the requirements, so they measure matching alone. A second set,

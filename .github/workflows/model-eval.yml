@@ -1,0 +1,84 @@
+name: Model evaluation
+
+# Measures the model engine against the labelled cases once a week, so a change on the
+# provider's side (a model update, a new default) shows up as a drop in the figures rather
+# than in a user's report. The keyword engine is measured on every change by CI; this is the
+# part that needs a key and spends quota.
+#
+# Needs a repository secret GEMINI_API_KEY. Use a key of its own, in a project other than the
+# demo's: a free tier allows about 20 calls a day per model, and this run takes one per case.
+
+on:
+  schedule:
+    # Mondays at 09:00 UTC, after the free tier's daily quota resets at midnight Pacific.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Case files to run, by number (empty runs all 35, about two days of a free quota)
+        default: "01,04,09,13,18,21,25,26,29,34"
+      model:
+        description: Gemini model
+        default: gemini-3.5-flash
+
+permissions:
+  contents: read
+
+jobs:
+  matching:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Ten cases chosen to cover each way matching goes wrong: direct mentions, negation, other
+      # people's work, a graduate, neighbouring technologies, a bare skills list, an injected
+      # instruction, a realistic resume, a manager, and phrasings that only look like negation.
+      ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '01,04,09,13,18,21,25,26,29,34' }}
+      LLM_MODEL: ${{ inputs.model || 'gemini-3.5-flash' }}
+    steps:
+      - name: Check that a key is set
+        id: key
+        working-directory: .
+        env:
+          KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "No GEMINI_API_KEY secret is set, so the model was not measured. Add one under Settings, Secrets and variables, Actions." >> "$GITHUB_STEP_SUMMARY"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.present == 'true'
+      - uses: actions/setup-dotnet@v6
+        if: steps.key.outputs.present == 'true'
+        with:
+          dotnet-version: 10.0.x
+      - name: Measure the model
+        if: steps.key.outputs.present == 'true'
+        env:
+          LLM_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set +e
+          args=(--engine model --show-misses --min-accuracy 0.8 --markdown summary.md)
+          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); fi
+          dotnet run --project evals/ProofFit.Evals -- "${args[@]}" 2>&1 | tee evaluation.log
+          status=${PIPESTATUS[0]}
+          cat summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          # 3 means the run stopped early, nearly always on the daily quota: the figures for the
+          # cases that ran are still worth keeping, so it is a warning, not a failure.
+          if [ "$status" -eq 3 ]; then
+            echo "::warning::The evaluation stopped early, most likely on the daily quota. The figures cover the cases that ran."
+            exit 0
+          fi
+          exit "$status"
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.key.outputs.present == 'true'
+        with:
+          name: model-evaluation-${{ github.run_number }}
+          path: |
+            backend/evaluation.log
+            backend/summary.md
+          retention-days: 90
