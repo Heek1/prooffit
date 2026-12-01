@@ -8,6 +8,7 @@ import { ResumeSheet } from '../components/ResumeSheet.tsx'
 import { ErrorList } from '../components/Sheet.tsx'
 import { VacancySheet, type VacancyDraft } from '../components/VacancySheet.tsx'
 import { listRecent, remember } from '../history.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { VACANCY_TEXT_MIN_LENGTH } from '../limits.ts'
 import { SAMPLE_RESUME_URL, SAMPLE_VACANCY } from '../sample.ts'
 
@@ -20,6 +21,7 @@ const primaryButton =
 /** Where a comparison starts: a resume, a vacancy, and optionally a GitHub username. */
 export function ComparePage() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const [resume, setResume] = useState<Resume | null>(null)
   const [vacancy, setVacancy] = useState<VacancyDraft>({ title: '', text: '' })
   const [gitHubLogin, setGitHubLogin] = useState('')
@@ -51,7 +53,7 @@ export function ComparePage() {
     try {
       await work()
     } catch (error) {
-      setErrors(error instanceof ApiError ? error.messages : ['Something went wrong. Try again.'])
+      setErrors(error instanceof ApiError ? error.messages : [t.compare.failed])
     } finally {
       setBusy(null)
     }
@@ -77,10 +79,9 @@ export function ComparePage() {
     event.preventDefault()
 
     const missing = [
-      !resume && 'Upload a resume.',
-      !vacancy.title.trim() && 'Give the vacancy a job title.',
-      vacancy.text.trim().length < VACANCY_TEXT_MIN_LENGTH &&
-        `Paste the full vacancy text, at least ${VACANCY_TEXT_MIN_LENGTH} characters.`,
+      !resume && t.compare.needResume,
+      !vacancy.title.trim() && t.compare.needTitle,
+      vacancy.text.trim().length < VACANCY_TEXT_MIN_LENGTH && t.compare.needText(VACANCY_TEXT_MIN_LENGTH),
     ].filter((message): message is string => Boolean(message))
     if (missing.length > 0 || !resume) {
       setFailed('compare')
@@ -94,23 +95,24 @@ export function ComparePage() {
   return (
     <PageShell
       action={
-        <a href={SOURCE_URL} className="text-sm font-medium underline underline-offset-4 hover:decoration-2">
-          Source on GitHub
+        <a href={SOURCE_URL} className="hidden text-sm font-medium underline underline-offset-4 hover:decoration-2 sm:inline">
+          {t.compare.source}
         </a>
       }
     >
       <main>
         <header className="mt-10 sm:mt-16">
           <h1 className="text-[2.75rem] leading-[1.04] font-medium tracking-tight text-balance sm:text-6xl lg:text-[5rem]">
-            Does your resume <span className="marked">prove</span> what the vacancy asks for?
+            {t.compare.headlineBefore}
+            <span className="marked">{t.compare.headlineMarked}</span>
+            {t.compare.headlineAfter}
           </h1>
         </header>
 
         <div className="mt-10 grid items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
           <div>
             <p className="max-w-[46ch] text-xl leading-relaxed font-light text-ink-soft">
-              Each requirement is checked against a line in your resume or your public code on GitHub, so a match
-              is never a guess. Your documents and the report are deleted after 24 hours.
+              {t.compare.intro}
             </p>
             <div className="mt-8 flex flex-col items-start gap-4">
               <button
@@ -119,10 +121,10 @@ export function ComparePage() {
                 disabled={busy !== null}
                 className={primaryButton}
               >
-                {busy === 'sample' ? 'Starting the sample…' : 'Run a sample comparison'}
+                {busy === 'sample' ? t.compare.sampleBusy : t.compare.sample}
               </button>
               <a href="#own" className="font-medium underline underline-offset-4 hover:decoration-2">
-                or upload your own resume below
+                {t.compare.ownBelow}
               </a>
             </div>
             {failed === 'sample' && <ErrorList messages={errors} />}
@@ -133,17 +135,16 @@ export function ComparePage() {
 
         {(server === 'slow' || server === 'down') && (
           <p role="status" className="mt-10 rounded-sm border border-rule bg-sheet px-4 py-3 text-ink-soft">
-            The server is waking up or can&apos;t be reached. On free hosting the first request can take up to a
-            minute. If this message stays, reload the page.
+            {t.compare.waking}
           </p>
         )}
 
         <form id="own" onSubmit={compare} noValidate className="mt-20 scroll-mt-8">
-          <h2 className="text-3xl font-medium tracking-tight">Compare your own resume</h2>
+          <h2 className="text-3xl font-medium tracking-tight">{t.compare.ownTitle}</h2>
           <p className="mt-2 text-ink-soft">
-            Choosing between several vacancies?{' '}
+            {t.compare.severalBefore}
             <Link to="/several" className="font-medium text-ink underline underline-offset-4 hover:decoration-2">
-              Compare one resume with up to five
+              {t.compare.severalLink}
             </Link>
             .
           </p>
@@ -155,7 +156,7 @@ export function ComparePage() {
           <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-sm grow">
               <label htmlFor="github-login" className="block text-sm font-medium">
-                GitHub username <span className="font-normal text-ink-soft">(optional)</span>
+                {t.compare.gitHub} <span className="font-normal text-ink-soft">{t.compare.optional}</span>
               </label>
               <input
                 id="github-login"
@@ -168,7 +169,7 @@ export function ComparePage() {
                 className="mt-1 block w-full rounded-sm border border-field bg-input px-3 py-2 hover:border-ink"
               />
               <p id="github-hint" className="mt-1 text-sm text-ink-soft">
-                Public repositories count as evidence too.
+                {t.compare.gitHubHint}
               </p>
             </div>
 
@@ -177,7 +178,7 @@ export function ComparePage() {
               disabled={busy !== null}
               className={primaryButton}
             >
-              {busy === 'compare' ? 'Starting…' : 'Compare'}
+              {busy === 'compare' ? t.compare.starting : t.compare.compare}
             </button>
           </div>
           {failed === 'compare' && <ErrorList messages={errors} />}
@@ -188,14 +189,14 @@ export function ComparePage() {
 
       <footer className="mt-16 flex flex-col gap-3 border-t border-rule pt-4 text-sm text-ink-soft sm:flex-row sm:justify-between">
         <p className="max-w-[70ch]">
-          The matcher proposes a verdict. Plain code then checks every cited line and computes the score.
+          {t.compare.footer}
         </p>
         <span className="flex shrink-0 gap-4">
           <Link to="/usage" className="font-medium text-ink underline underline-offset-4 hover:decoration-2">
-            Model usage
+            {t.compare.usage}
           </Link>
           <a href={SOURCE_URL} className="font-medium text-ink underline underline-offset-4 hover:decoration-2">
-            Source on GitHub
+            {t.compare.source}
           </a>
         </span>
       </footer>

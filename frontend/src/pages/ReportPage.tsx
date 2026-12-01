@@ -14,6 +14,7 @@ import { Sheet } from '../components/Sheet.tsx'
 import { StillToProve } from '../components/StillToProve.tsx'
 import { forget, remember } from '../history.ts'
 import { useAnalysis } from '../hooks/useAnalysis.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { useCountUp } from '../hooks/useCountUp.ts'
 import { countByStatus, engineSentence, firstWithEvidence, headline, remainder, reportSummary } from '../report.ts'
 
@@ -22,12 +23,13 @@ const linkStyle = 'font-medium underline underline-offset-4 hover:decoration-2'
 /** One comparison: its progress while it runs, then the report or the reason it failed. */
 export function ReportPage() {
   const { id = '' } = useParams()
+  const { t } = useLanguage()
 
   return (
     <PageShell
       action={
         <Link to="/" className={`text-sm print:hidden ${linkStyle}`}>
-          New comparison
+          {t.report.newComparison}
         </Link>
       }
     >
@@ -41,18 +43,23 @@ export function ReportPage() {
 
 function LoadedAnalysis({ id }: { id: string }) {
   const state = useAnalysis(id)
+  const { t } = useLanguage()
 
-  if (state.phase === 'loading') return <p className="text-ink-soft">Loading the comparison…</p>
-  if (state.phase === 'error') return <Problem title="This comparison is not available" detail={state.message} />
+  if (state.phase === 'loading') return <p className="text-ink-soft">{t.report.loading}</p>
+  if (state.phase === 'error') {
+    const detail = state.reason === 'notFound' ? t.report.notFound : (state.message ?? t.report.loadFailed)
+    return <Problem title={t.report.unavailable} detail={detail} />
+  }
   return <AnalysisView analysis={state.analysis} />
 }
 
 function AnalysisView({ analysis }: { analysis: Analysis }) {
+  const { t } = useLanguage()
   if (analysis.status === 'failed') {
     return (
       <Problem
-        title="The comparison could not be completed"
-        detail={analysis.error ?? 'The analysis failed. Try again.'}
+        title={t.report.failedTitle}
+        detail={analysis.error ?? t.report.failedDetail}
       />
     )
   }
@@ -62,7 +69,7 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
       <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="max-w-xl">
           <h1 className="text-3xl leading-tight font-medium tracking-tight text-balance">
-            Comparing your resume with “{analysis.vacancy.title}”
+            {t.report.comparing(analysis.vacancy.title)}
           </h1>
           <div className="mt-8" role="status">
             <ProgressSteps stage={analysis.stage} usesGitHub={analysis.gitHubLogin !== null} />
@@ -71,8 +78,8 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
 
         {/* The resume being read, with a band passing over it for as long as the analysis runs. */}
         <div className="scanning">
-          <Sheet title="Resume" detail={analysis.resume.fileName}>
-            <DocumentText text={analysis.resume.text} label="Resume text" maxHeight="max-h-88" />
+          <Sheet title={t.resume.title} detail={analysis.resume.fileName}>
+            <DocumentText text={analysis.resume.text} label={t.report.resumeText} maxHeight="max-h-88" />
           </Sheet>
         </div>
       </div>
@@ -84,6 +91,7 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
 
 function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResult }) {
   const [selectedId, setSelectedId] = useState(() => firstWithEvidence(result.requirements)?.id ?? null)
+  const { t } = useLanguage()
   const selected = result.requirements.find((requirement) => requirement.id === selectedId)
   // The verdict arrives rather than just being there: the count runs up to its number once.
   const shown = useCountUp(countByStatus(result.requirements).confirmed)
@@ -110,13 +118,13 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
       <header ref={heading} className="max-w-4xl">
         <p className="font-medium">{analysis.vacancy.title}</p>
         <h1
-          aria-label={headline(result.requirements)}
+          aria-label={headline(result.requirements, undefined, t)}
           className="mt-2 text-4xl leading-[1.05] font-medium tracking-tight text-balance tabular-nums sm:text-6xl"
         >
-          {headline(result.requirements, shown)}
+          {headline(result.requirements, shown, t)}
         </h1>
         <p className="mt-4 text-lg text-ink-soft">
-          {remainder(result.requirements)} Score {result.score} out of 100, with must-haves counting double.
+          {remainder(result.requirements, t)} {t.report.score(result.score)}
         </p>
         <ExportActions analysis={{ ...analysis, result }} />
       </header>
@@ -128,10 +136,14 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
       {(result.engineNote || result.gitHubNote || analysis.requirementsEdited) && (
         <div className="mt-8 max-w-3xl space-y-2">
           {analysis.requirementsEdited && (
-            <Notice>These requirements were corrected by hand, not read from the vacancy.</Notice>
+            <Notice>{t.report.edited}</Notice>
           )}
           {result.engineNote && <Notice>{result.engineNote}</Notice>}
-          {result.gitHubNote && <Notice>GitHub evidence was not used. {result.gitHubNote}</Notice>}
+          {result.gitHubNote && (
+            <Notice>
+              {t.report.gitHubNotUsed} {result.gitHubNote}
+            </Notice>
+          )}
         </div>
       )}
 
@@ -150,9 +162,9 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
             <>
               <StillToProve requirements={result.requirements} onSelect={choose} />
               <p className="text-sm text-ink-soft print:hidden">
-                Read a requirement wrongly?{' '}
+                {t.report.readWrongly}
                 <button type="button" onClick={() => setEditing(true)} className={`cursor-pointer text-ink ${linkStyle}`}>
-                  Edit the requirements
+                  {t.report.edit}
                 </button>
               </p>
               <RequirementList
@@ -167,21 +179,21 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
         </div>
 
         {/* Printed, the evidence is already quoted under each requirement. */}
-        <aside className="space-y-4 lg:sticky lg:top-6 print:hidden" aria-label="Evidence">
-          <Sheet title="Resume" detail={analysis.resume.fileName}>
+        <aside className="space-y-4 lg:sticky lg:top-6 print:hidden" aria-label={t.report.evidence}>
+          <Sheet title={t.resume.title} detail={analysis.resume.fileName}>
             <DocumentText
               text={analysis.resume.text}
-              label="Resume text"
+              label={t.report.resumeText}
               cited={selected?.resumeLines}
               maxHeight="max-h-88"
             />
           </Sheet>
           {result.gitHub && <GitHubPanel evidence={result.gitHub} cited={selected?.gitHubFacts ?? []} />}
           {/* Where the chosen requirement came from, so the reading of the vacancy can be checked too. */}
-          <Sheet title="Vacancy" detail={analysis.vacancy.title}>
+          <Sheet title={t.vacancy.title} detail={analysis.vacancy.title}>
             <DocumentText
               text={analysis.vacancy.text}
-              label="Vacancy text"
+              label={t.report.vacancyText}
               source={selected?.vacancyLine}
               maxHeight="max-h-44"
             />
@@ -192,11 +204,10 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
       </div>
 
       <footer className="mt-12 border-t border-rule pt-4 text-sm text-ink-soft">
-        <p>{engineSentence(analysis.engine, result.usage)}</p>
+        <p>{engineSentence(analysis.engine, result.usage, t)}</p>
         {/* A printed report says where it came from, since the page it was printed from expires. */}
         <p className="hidden print:block">
-          Made on {new Date(analysis.createdAt).toLocaleDateString('en', { dateStyle: 'long' })}. Full report, until it is deleted:{' '}
-          {window.location.href}
+          {t.report.madeOn(new Date(analysis.createdAt).toLocaleDateString(t.locale, { dateStyle: 'long' }), window.location.href)}
         </p>
         <div className="print:hidden">
           <Lifetime analysis={analysis} />
@@ -209,17 +220,17 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
           {/* Keeps the end of the page reachable above the sheet. */}
           <div className="h-80 lg:hidden print:hidden" aria-hidden="true" />
           <section
-            aria-label="Resume lines for the chosen requirement"
+            aria-label={t.report.sheetLabel}
             className="slide-up fixed inset-x-0 bottom-0 z-10 print:hidden rounded-t-2xl border-t border-rule bg-sheet shadow-[0_-12px_40px_rgb(29_43_79/0.2)] lg:hidden"
           >
             <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-rule" aria-hidden="true" />
             <header className="flex items-center justify-between gap-4 border-b border-rule px-4 pb-2">
               <div className="min-w-0">
-                <h2 className="font-semibold">Resume</h2>
+                <h2 className="font-semibold">{t.resume.title}</h2>
                 <p className="truncate text-sm text-ink-soft">
                   {selected.resumeLines.length > 0
                     ? analysis.resume.fileName
-                    : 'No line of the resume backs this requirement.'}
+                    : t.report.noLine}
                 </p>
               </div>
               <button
@@ -227,13 +238,13 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
                 onClick={() => setSheetOpen(false)}
                 className={`min-h-11 shrink-0 cursor-pointer px-2 text-sm ${linkStyle}`}
               >
-                Close
+                {t.report.close}
               </button>
             </header>
             <div className="px-2 py-3">
               <DocumentText
                 text={analysis.resume.text}
-                label="Resume text for the chosen requirement"
+                label={t.report.sheetText}
                 cited={selected.resumeLines}
                 maxHeight="max-h-56"
               />
@@ -249,6 +260,7 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
 /** Takes the report away: as text for an email or a note, or as a PDF through the browser's print dialog. */
 function ExportActions({ analysis }: { analysis: Analysis & { result: AnalysisResult } }) {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const { t } = useLanguage()
 
   async function copy() {
     try {
@@ -262,13 +274,13 @@ function ExportActions({ analysis }: { analysis: Analysis & { result: AnalysisRe
   return (
     <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm print:hidden">
       <button type="button" onClick={() => void copy()} className={`cursor-pointer ${linkStyle}`}>
-        Copy summary
+        {t.report.copy}
       </button>
       <button type="button" onClick={() => window.print()} className={`cursor-pointer ${linkStyle}`}>
-        Save as PDF
+        {t.report.pdf}
       </button>
       <p role="status" className="text-ink-soft">
-        {copied === 'copied' ? 'Summary copied.' : copied === 'failed' ? 'The browser did not allow copying.' : ''}
+        {copied === 'copied' ? t.report.copied : copied === 'failed' ? t.report.copyFailed : ''}
       </p>
     </div>
   )
@@ -278,7 +290,8 @@ function ExportActions({ analysis }: { analysis: Analysis & { result: AnalysisRe
 export function Lifetime({ analysis }: { analysis: Pick<Analysis, 'id' | 'expiresAt'> }) {
   const navigate = useNavigate()
   const [step, setStep] = useState<'idle' | 'confirming' | 'deleting' | 'failed'>('idle')
-  const expires = new Date(analysis.expiresAt).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
+  const { t } = useLanguage()
+  const expires = new Date(analysis.expiresAt).toLocaleString(t.locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   async function remove() {
     setStep('deleting')
@@ -295,26 +308,26 @@ export function Lifetime({ analysis }: { analysis: Pick<Analysis, 'id' | 'expire
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
       {step === 'idle' || step === 'failed' ? (
         <>
-          <p>This report and its documents are deleted automatically on {expires}.</p>
+          <p>{t.report.expires(expires)}</p>
           <button type="button" onClick={() => setStep('confirming')} className={`cursor-pointer text-ink ${linkStyle}`}>
-            Delete now
+            {t.report.deleteNow}
           </button>
           {step === 'failed' && (
             <p role="alert" className="font-medium text-fail">
-              The report could not be deleted. Try again.
+              {t.report.deleteFailed}
             </p>
           )}
         </>
       ) : (
         <>
-          <p className="text-ink">Delete this report, the resume and the vacancy? This cannot be undone.</p>
+          <p className="text-ink">{t.report.confirmDelete}</p>
           <button
             type="button"
             onClick={() => void remove()}
             disabled={step === 'deleting'}
             className="cursor-pointer rounded-sm border border-fail px-3 py-1 font-medium text-fail hover:bg-fail hover:text-sheet disabled:opacity-60"
           >
-            {step === 'deleting' ? 'Deleting…' : 'Delete'}
+            {step === 'deleting' ? t.report.deleting : t.report.delete}
           </button>
           <button
             type="button"
@@ -322,7 +335,7 @@ export function Lifetime({ analysis }: { analysis: Pick<Analysis, 'id' | 'expire
             disabled={step === 'deleting'}
             className={`cursor-pointer text-ink ${linkStyle}`}
           >
-            Keep
+            {t.report.keep}
           </button>
         </>
       )}
@@ -331,13 +344,14 @@ export function Lifetime({ analysis }: { analysis: Pick<Analysis, 'id' | 'expire
 }
 
 function Problem({ title, detail }: { title: string; detail: string }) {
+  const { t } = useLanguage()
   return (
     <div className="max-w-xl">
       <h1 className="text-3xl leading-tight font-medium tracking-tight">{title}</h1>
       <p className="mt-4 text-lg text-ink-soft">{detail}</p>
       <p className="mt-6">
         <Link to="/" className={linkStyle}>
-          Start a new comparison
+          {t.report.startNew}
         </Link>
       </p>
     </div>

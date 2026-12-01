@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react'
 import { ApiError, pasteResume, uploadResume, type Resume } from '../api.ts'
 import { RESUME_FILE_BYTES, RESUME_PAGES, RESUME_TEXT_MAX_LENGTH, RESUME_TEXT_MIN_LENGTH } from '../limits.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { DocumentText } from './DocumentText.tsx'
 import { ErrorList, Sheet, TextButton } from './Sheet.tsx'
 
@@ -16,21 +17,21 @@ const field = 'block w-full rounded-sm border border-field bg-input px-3 py-2 te
 
 export function ResumeSheet({ resume, onChange }: ResumeSheetProps) {
   const [pasting, setPasting] = useState(false)
+  const { t } = useLanguage()
 
   if (resume) {
     return (
       <Sheet
-        title="Resume"
-        detail={describe(resume)}
-        action={<TextButton onClick={() => onChange(null)}>Replace</TextButton>}
+        title={t.resume.title}
+        detail={describe(resume, t.resume.pages)}
+        action={<TextButton onClick={() => onChange(null)}>{t.resume.replace}</TextButton>}
       >
         {resume.ignoredCharacters > 0 && (
           <p role="status" className="mb-3 border-l-4 border-marker-deep bg-desk/50 px-3 py-2 text-sm">
-            This file holds {resume.ignoredCharacters.toLocaleString('en')} characters of text a reader cannot see,
-            such as white or tiny text. They were left out and count as no evidence.
+            {t.resume.hidden(resume.ignoredCharacters.toLocaleString(t.locale))}
           </p>
         )}
-        <DocumentText text={resume.text} label="Resume text" />
+        <DocumentText text={resume.text} label={t.resume.textLabel} />
       </Sheet>
     )
   }
@@ -43,12 +44,13 @@ export function ResumeSheet({ resume, onChange }: ResumeSheetProps) {
 }
 
 /** "cv.pdf, 2 pages", or just the name for a Word document or pasted text, which have no pages. */
-function describe(resume: Resume): string {
+function describe(resume: Resume, pages: (count: number) => string): string {
   if (resume.pageCount === 0) return resume.fileName
-  return `${resume.fileName}, ${resume.pageCount === 1 ? '1 page' : `${resume.pageCount} pages`}`
+  return `${resume.fileName}, ${pages(resume.pageCount)}`
 }
 
 function UploadForm({ onSaved, onPaste }: { onSaved: (resume: Resume) => void; onPaste: () => void }) {
+  const { t } = useLanguage()
   const [uploading, setUploading] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
@@ -56,7 +58,7 @@ function UploadForm({ onSaved, onPaste }: { onSaved: (resume: Resume) => void; o
   async function upload(file: File | undefined) {
     if (!file || uploading) return
     if (file.size > RESUME_FILE_BYTES) {
-      setErrors([`The file is larger than ${RESUME_FILE_BYTES / (1024 * 1024)} MB.`])
+      setErrors([t.resume.tooLarge(RESUME_FILE_BYTES / (1024 * 1024))])
       return
     }
 
@@ -65,7 +67,7 @@ function UploadForm({ onSaved, onPaste }: { onSaved: (resume: Resume) => void; o
     try {
       onSaved(await uploadResume(file))
     } catch (error) {
-      setErrors(error instanceof ApiError ? error.messages : ['The upload failed. Try again.'])
+      setErrors(error instanceof ApiError ? error.messages : [t.resume.uploadFailed])
     } finally {
       setUploading(false)
     }
@@ -78,7 +80,7 @@ function UploadForm({ onSaved, onPaste }: { onSaved: (resume: Resume) => void; o
   }
 
   return (
-    <Sheet title="Resume" action={<TextButton onClick={onPaste}>Paste the text instead</TextButton>}>
+    <Sheet title={t.resume.title} action={<TextButton onClick={onPaste}>{t.resume.pasteInstead}</TextButton>}>
       <label
         onDragOver={(event) => {
           event.preventDefault()
@@ -102,10 +104,10 @@ function UploadForm({ onSaved, onPaste }: { onSaved: (resume: Resume) => void; o
           }}
         />
         <span className="text-lg font-medium">
-          {uploading ? 'Reading your resume…' : 'Choose a resume: PDF or Word'}
+          {uploading ? t.resume.reading : t.resume.choose}
         </span>
         <span className="text-sm text-ink-soft">
-          or drop it here. Up to {RESUME_FILE_BYTES / (1024 * 1024)} MB; a PDF up to {RESUME_PAGES} pages, with selectable text.
+          {t.resume.dropHint(RESUME_FILE_BYTES / (1024 * 1024), RESUME_PAGES)}
         </span>
       </label>
       <ErrorList messages={errors} />
@@ -114,6 +116,7 @@ function UploadForm({ onSaved, onPaste }: { onSaved: (resume: Resume) => void; o
 }
 
 function PasteForm({ onSaved, onCancel }: { onSaved: (resume: Resume) => void; onCancel: () => void }) {
+  const { t } = useLanguage()
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
@@ -121,7 +124,7 @@ function PasteForm({ onSaved, onCancel }: { onSaved: (resume: Resume) => void; o
   async function save() {
     if (saving) return
     if (text.trim().length < RESUME_TEXT_MIN_LENGTH) {
-      setErrors([`Paste at least ${RESUME_TEXT_MIN_LENGTH} characters of the resume.`])
+      setErrors([t.resume.tooShort(RESUME_TEXT_MIN_LENGTH)])
       return
     }
 
@@ -130,21 +133,21 @@ function PasteForm({ onSaved, onCancel }: { onSaved: (resume: Resume) => void; o
     try {
       onSaved(await pasteResume(text))
     } catch (error) {
-      setErrors(error instanceof ApiError ? error.messages : ['The text could not be saved. Try again.'])
+      setErrors(error instanceof ApiError ? error.messages : [t.resume.saveFailed])
       setSaving(false)
     }
   }
 
   return (
-    <Sheet title="Resume" action={<TextButton onClick={onCancel}>Upload a file instead</TextButton>}>
+    <Sheet title={t.resume.title} action={<TextButton onClick={onCancel}>{t.resume.uploadInstead}</TextButton>}>
       {/* Not a form of its own: the sheet sits inside the page's comparison form, and a
           form inside a form would submit that one instead. */}
       <div>
         <label htmlFor="resume-text" className="block text-sm font-medium">
-          Resume text
+          {t.resume.textLabel}
         </label>
         <p id="resume-hint" className="mt-1 text-sm text-ink-soft">
-          Keep one item per line, as in the document: the report quotes the lines that prove each requirement.
+          {t.resume.textHint}
         </p>
         <textarea
           id="resume-text"
@@ -157,7 +160,7 @@ function PasteForm({ onSaved, onCancel }: { onSaved: (resume: Resume) => void; o
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p id="resume-length" className="text-sm text-ink-soft tabular-nums">
-            {text.length.toLocaleString('en')} of {RESUME_TEXT_MAX_LENGTH.toLocaleString('en')} characters
+            {t.resume.characters(text.length.toLocaleString(t.locale), RESUME_TEXT_MAX_LENGTH.toLocaleString(t.locale))}
           </p>
           <button
             type="button"
@@ -165,7 +168,7 @@ function PasteForm({ onSaved, onCancel }: { onSaved: (resume: Resume) => void; o
             disabled={saving}
             className="cursor-pointer rounded-sm border border-ink bg-marker px-5 py-2 font-medium hover:bg-marker-deep disabled:cursor-default disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Use this text'}
+            {saving ? t.resume.saving : t.resume.useText}
           </button>
         </div>
         <ErrorList messages={errors} />

@@ -1,4 +1,5 @@
 import type { RequirementMatch } from '../api.ts'
+import { useLanguage } from '../i18n/language.ts'
 
 type StillToProveProps = {
   requirements: RequirementMatch[]
@@ -7,13 +8,14 @@ type StillToProveProps = {
 
 /** What the resume has not proven yet, gathered in one place so the next step is plain. */
 export function StillToProve({ requirements, onSelect }: StillToProveProps) {
+  const { t } = useLanguage()
   const open = requirements.filter((requirement) => requirement.status !== 'confirmed')
   if (open.length === 0) return null
 
   return (
     <section aria-labelledby="still-to-prove" className="border-l-4 border-marker-deep bg-sheet px-5 py-4">
       <h2 id="still-to-prove" className="font-semibold">
-        Still to prove
+        {t.list.stillTitle}
       </h2>
       <ul className="mt-1 flex flex-wrap gap-x-6">
         {open.map((requirement) => (
@@ -26,14 +28,14 @@ export function StillToProve({ requirements, onSelect }: StillToProveProps) {
               <span className={`mark mark-${requirement.status}`} aria-hidden="true" />
               <span className="font-medium">{requirement.text}</span>
               <span className="shrink-0 text-sm text-ink-soft">
-                {requirement.importance === 'mustHave' ? 'must have' : 'nice to have'}
+                {t.importanceShort[requirement.importance]}
               </span>
             </button>
           </li>
         ))}
       </ul>
       <p className="mt-2 text-sm text-ink-soft">
-        Add a resume line or a public repository that shows these, then compare again.
+        {t.list.stillHint}
       </p>
     </section>
   )

@@ -1,11 +1,8 @@
 import type { Analysis, AnalysisResult, AnalysisStage, GitHubRepository, MatchStatus, RequirementMatch } from './api.ts'
+import { en, type Messages } from './i18n/messages.ts'
 
-/** What each verdict is called in the interface. */
-export const STATUS_LABEL: Record<MatchStatus, string> = {
-  confirmed: 'Proven',
-  partial: 'Partly proven',
-  missing: 'No evidence',
-}
+/** What each verdict is called in the English interface; components take it from their language. */
+export const STATUS_LABEL: Record<MatchStatus, string> = en.status
 
 export type StatusCounts = Record<MatchStatus, number>
 
@@ -46,14 +43,14 @@ export function reportSummary(analysis: Analysis & { result: AnalysisResult }, u
 }
 
 /** "March 2026": when the most recently pushed of a fact's repositories was last pushed to. */
-export function lastPushed(repositories: GitHubRepository[]): string | null {
+export function lastPushed(repositories: GitHubRepository[], locale = 'en'): string | null {
   const latest = repositories
     .map((repository) => (repository.pushedAt ? Date.parse(repository.pushedAt) : NaN))
     .filter((time) => !Number.isNaN(time))
     .sort((a, b) => b - a)[0]
   return latest === undefined
     ? null
-    : new Date(latest).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : new Date(latest).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
 export function countByStatus(requirements: RequirementMatch[]): StatusCounts {
@@ -66,20 +63,16 @@ export function countByStatus(requirements: RequirementMatch[]): StatusCounts {
  * "6 of 10 requirements proven", with the singular handled. `shown` replaces the count
  * while the report counts up to it.
  */
-export function headline(requirements: RequirementMatch[], shown?: number): string {
+export function headline(requirements: RequirementMatch[], shown?: number, t: Messages = en): string {
   const { confirmed } = countByStatus(requirements)
-  const noun = requirements.length === 1 ? 'requirement' : 'requirements'
-  return `${shown ?? confirmed} of ${requirements.length} ${noun} proven`
+  return t.report.headline(shown ?? confirmed, requirements.length)
 }
 
 /** The verdicts other than "proven", as a sentence. Empty when everything is proven. */
-export function remainder(requirements: RequirementMatch[]): string {
+export function remainder(requirements: RequirementMatch[], t: Messages = en): string {
   const { partial, missing } = countByStatus(requirements)
-  const parts = [
-    partial > 0 ? `${partial} partly proven` : '',
-    missing > 0 ? `${missing} without evidence` : '',
-  ].filter(Boolean)
-  return parts.length > 0 ? `${parts.join(', ')}.` : ''
+  const sentence = t.report.remainder(partial, missing)
+  return sentence ? `${sentence}.` : ''
 }
 
 /**
@@ -96,25 +89,20 @@ export function firstWithEvidence(requirements: RequirementMatch[]): Requirement
 }
 
 /** One sentence saying what produced the report and, for a model, what it cost. */
-export function engineSentence(engine: string | null, usage: AnalysisResult['usage']): string {
-  if (!usage) {
-    return engine === 'keyword' || !engine
-      ? 'Analysed by keyword matching, without a language model.'
-      : `Analysed by ${engine}.`
-  }
+export function engineSentence(engine: string | null, usage: AnalysisResult['usage'], t: Messages = en): string {
+  if (!usage) return engine === 'keyword' || !engine ? t.report.keyword : t.report.engine(engine)
 
   const seconds = (usage.durationMs / 1000).toFixed(1)
-  const tokens = (usage.inputTokens + usage.outputTokens).toLocaleString('en')
-  const calls = usage.calls === 1 ? '1 call' : `${usage.calls} calls`
-  return `Analysed by ${usage.model} in ${seconds} s, using ${calls} and ${tokens} tokens.`
+  const tokens = (usage.inputTokens + usage.outputTokens).toLocaleString(t.locale)
+  return t.report.model(usage.model, seconds, usage.calls, tokens)
 }
 
 /** The steps an analysis goes through, in order, as shown while it runs. */
-export function progressSteps(usesGitHub: boolean): { stage: AnalysisStage; label: string }[] {
+export function progressSteps(usesGitHub: boolean, t: Messages = en): { stage: AnalysisStage; label: string }[] {
   return [
-    { stage: 'readingVacancy' as const, label: 'Reading the vacancy' },
-    ...(usesGitHub ? [{ stage: 'collectingGitHub' as const, label: 'Collecting evidence from GitHub' }] : []),
-    { stage: 'matching' as const, label: 'Matching requirements to evidence' },
+    { stage: 'readingVacancy' as const, label: t.steps.readingVacancy },
+    ...(usesGitHub ? [{ stage: 'collectingGitHub' as const, label: t.steps.collectingGitHub }] : []),
+    { stage: 'matching' as const, label: t.steps.matching },
   ]
 }
 

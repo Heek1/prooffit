@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
 import { ApiError, getUsage, type Usage, type UsageFigures } from '../api.ts'
 import { Notice, PageShell } from '../components/PageShell.tsx'
+import { useLanguage } from '../i18n/language.ts'
+import type { Messages } from '../i18n/messages.ts'
 
 const WINDOWS = [1, 7, 30] as const
 
-const PURPOSE_LABEL: Record<string, string> = {
-  extract: 'Reading requirements',
-  match: 'Matching evidence',
-}
-
 /** What the model engine did over recent days: how often it was asked, failed, fell back, and at what cost. */
 export function UsagePage() {
+  const { t } = useLanguage()
   const [days, setDays] = useState<number>(7)
   const [usage, setUsage] = useState<Usage | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +21,8 @@ export function UsagePage() {
       })
       .catch((failure: unknown) => {
         if (!current) return
-        setError(failure instanceof ApiError ? failure.messages.join(' ') : 'The figures could not be loaded.')
+        // An empty message stands for one the page words itself.
+        setError(failure instanceof ApiError ? failure.messages.join(' ') : '')
       })
     return () => {
       current = false
@@ -33,13 +32,12 @@ export function UsagePage() {
   return (
     <PageShell>
       <main className="mt-10">
-        <h1 className="text-3xl leading-tight font-medium tracking-tight">Model usage</h1>
+        <h1 className="text-3xl leading-tight font-medium tracking-tight">{t.usage.title}</h1>
         <p className="mt-3 max-w-[70ch] text-ink-soft">
-          Every call the model engine made: what it was for, whether it answered, and what it took. Nothing from a
-          resume or a vacancy is kept here, and each record is deleted after 30 days.
+          {t.usage.intro}
         </p>
 
-        <div role="group" aria-label="Period" className="mt-6 flex flex-wrap gap-2">
+        <div role="group" aria-label={t.usage.period} className="mt-6 flex flex-wrap gap-2">
           {WINDOWS.map((window) => (
             <button
               key={window}
@@ -53,21 +51,18 @@ export function UsagePage() {
                 days === window ? 'border-ink bg-marker' : 'border-field hover:border-ink'
               }`}
             >
-              {window === 1 ? 'Last day' : `Last ${window} days`}
+              {t.usage.window(window)}
             </button>
           ))}
         </div>
 
         <div className="mt-8">
-          {error ? (
-            <Notice>{error}</Notice>
+          {error !== null ? (
+            <Notice>{error || t.usage.failed}</Notice>
           ) : !usage ? (
-            <p className="text-ink-soft">Loading…</p>
+            <p className="text-ink-soft">{t.usage.loading}</p>
           ) : usage.total.calls === 0 ? (
-            <Notice>
-              No model calls in this period. The model engine runs only when a model is configured; otherwise the
-              keyword engine produces every report.
-            </Notice>
+            <Notice>{t.usage.empty}</Notice>
           ) : (
             <Figures usage={usage} />
           )}
@@ -78,32 +73,34 @@ export function UsagePage() {
 }
 
 function Figures({ usage }: { usage: Usage }) {
+  const { t } = useLanguage()
   const { total } = usage
+  const count = (value: number) => value.toLocaleString(t.locale)
   return (
     <>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-rule bg-rule sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Calls" value={count(total.calls)} />
-        <Stat label="Failed" value={count(total.failed)} detail={`${share(total.failed, total.calls)} of calls`} />
-        <Stat label="Fallbacks" value={count(total.fellBack)} detail="answered by the next model" />
-        <Stat label="Tokens" value={count(total.inputTokens + total.outputTokens)} detail={`${count(total.outputTokens)} written`} />
-        <Stat label="Median time" value={seconds(total.medianMs)} detail={`95% within ${seconds(total.p95Ms)}`} />
+        <Stat label={t.usage.calls} value={count(total.calls)} />
+        <Stat label={t.usage.failedLabel} value={count(total.failed)} detail={t.usage.ofCalls(share(total.failed, total.calls))} />
+        <Stat label={t.usage.fallbacks} value={count(total.fellBack)} detail={t.usage.fallbacksHint} />
+        <Stat label={t.usage.tokens} value={count(total.inputTokens + total.outputTokens)} detail={t.usage.written(count(total.outputTokens))} />
+        <Stat label={t.usage.median} value={time(total.medianMs, t)} detail={t.usage.within(time(total.p95Ms, t))} />
         <Stat
-          label="Estimated cost"
+          label={t.usage.cost}
           value={cost(total.estimatedCost)}
-          detail={total.estimatedCost === null ? 'a model has no price set' : undefined}
+          detail={total.estimatedCost === null ? t.usage.noPrice : undefined}
         />
       </dl>
 
-      <h2 className="mt-10 font-semibold">By model</h2>
-      <FiguresTable rows={usage.models.map((row) => ({ name: row.model, figures: row.figures }))} first="Model" />
+      <h2 className="mt-10 font-semibold">{t.usage.byModel}</h2>
+      <FiguresTable rows={usage.models.map((row) => ({ name: row.model, figures: row.figures }))} first={t.usage.model} />
 
-      <h2 className="mt-10 font-semibold">By purpose</h2>
+      <h2 className="mt-10 font-semibold">{t.usage.byPurpose}</h2>
       <FiguresTable
-        rows={usage.purposes.map((row) => ({ name: PURPOSE_LABEL[row.purpose] ?? row.purpose, figures: row.figures }))}
-        first="Purpose"
+        rows={usage.purposes.map((row) => ({ name: t.usage.purposes[row.purpose] ?? row.purpose, figures: row.figures }))}
+        first={t.usage.purpose}
       />
 
-      <h2 className="mt-10 font-semibold">By day</h2>
+      <h2 className="mt-10 font-semibold">{t.usage.byDay}</h2>
       <Days usage={usage} />
     </>
   )
@@ -120,18 +117,20 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
 }
 
 function FiguresTable({ rows, first }: { rows: { name: string; figures: UsageFigures }[]; first: string }) {
+  const { t } = useLanguage()
+  const count = (value: number) => value.toLocaleString(t.locale)
   return (
     <div className="mt-3 overflow-x-auto">
       <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
         <thead className="border-b border-ink text-ink-soft">
           <tr>
             <th scope="col" className="py-2 pr-4 font-medium">{first}</th>
-            <th scope="col" className="py-2 pr-4 text-right font-medium">Calls</th>
-            <th scope="col" className="py-2 pr-4 text-right font-medium">Failed</th>
-            <th scope="col" className="py-2 pr-4 text-right font-medium">Fallbacks</th>
-            <th scope="col" className="py-2 pr-4 text-right font-medium">Tokens read / written</th>
-            <th scope="col" className="py-2 pr-4 text-right font-medium">Median / 95%</th>
-            <th scope="col" className="py-2 text-right font-medium">Cost</th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">{t.usage.calls}</th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">{t.usage.failedLabel}</th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">{t.usage.fallbacks}</th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">{t.usage.tokensColumn}</th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">{t.usage.timeColumn}</th>
+            <th scope="col" className="py-2 text-right font-medium">{t.usage.costColumn}</th>
           </tr>
         </thead>
         <tbody className="tabular-nums">
@@ -147,7 +146,7 @@ function FiguresTable({ rows, first }: { rows: { name: string; figures: UsageFig
                 {count(figures.inputTokens)} / {count(figures.outputTokens)}
               </td>
               <td className="py-2 pr-4 text-right">
-                {seconds(figures.medianMs)} / {seconds(figures.p95Ms)}
+                {time(figures.medianMs, t)} / {time(figures.p95Ms, t)}
               </td>
               <td className="py-2 text-right">{cost(figures.estimatedCost)}</td>
             </tr>
@@ -161,6 +160,8 @@ function FiguresTable({ rows, first }: { rows: { name: string; figures: UsageFig
 // A bar per day, answered calls in marker and failed ones in the failure colour, with the
 // numbers beside it so nothing depends on reading the bar.
 function Days({ usage }: { usage: Usage }) {
+  const { t } = useLanguage()
+  const count = (value: number) => value.toLocaleString(t.locale)
   const most = Math.max(...usage.byDay.map((day) => day.calls))
   return (
     <ul className="mt-3 space-y-1.5 text-sm">
@@ -172,8 +173,8 @@ function Days({ usage }: { usage: Usage }) {
             <span className="bg-fail" style={{ width: `${(day.failed / most) * 100}%` }} />
           </span>
           <span className="tabular-nums">
-            {count(day.calls)} calls
-            {day.failed > 0 && <span className="text-ink-soft">, {count(day.failed)} failed</span>}
+            {t.usage.dayCalls(day.calls, count(day.calls))}
+            {day.failed > 0 && <span className="text-ink-soft">{t.usage.dayFailed(count(day.failed))}</span>}
           </span>
         </li>
       ))}
@@ -181,11 +182,13 @@ function Days({ usage }: { usage: Usage }) {
   )
 }
 
-const count = (value: number) => value.toLocaleString('en')
-
 const share = (part: number, whole: number) => (whole === 0 ? '0%' : `${Math.round((part / whole) * 100)}%`)
 
-const seconds = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
+// A time in the interface's units and number format: 420 ms, 2.6 s; 420 мс, 2,6 с.
+const time = (ms: number, t: Messages) =>
+  ms < 1000
+    ? t.usage.milliseconds(ms.toLocaleString(t.locale))
+    : t.usage.seconds((ms / 1000).toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 
 const cost = (dollars: number | null) =>
   dollars === null ? '—' : dollars > 0 && dollars < 0.01 ? '< $0.01' : `$${dollars.toFixed(2)}`

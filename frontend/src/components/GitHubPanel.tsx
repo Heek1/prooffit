@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { AnalysisResult } from '../api.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { Sheet } from './Sheet.tsx'
 
 type GitHubPanelProps = {
@@ -11,6 +12,7 @@ type GitHubPanelProps = {
 /** Everything the candidate's public repositories showed, with the cited facts marked. */
 export function GitHubPanel({ evidence, cited }: GitHubPanelProps) {
   const list = useRef<HTMLUListElement>(null)
+  const { t } = useLanguage()
   const firstCited = evidence.facts.findIndex((fact) => cited.includes(fact.id))
 
   useEffect(() => {
@@ -21,17 +23,15 @@ export function GitHubPanel({ evidence, cited }: GitHubPanelProps) {
     list.current.scrollTo({ top: row.offsetTop - list.current.clientHeight / 3, behavior: 'smooth' })
   }, [firstCited])
 
-  const repositories = evidence.repositoriesScanned === 1 ? '1 repository' : `${evidence.repositoriesScanned} repositories`
-
   return (
-    <Sheet title="GitHub" detail={`${evidence.login}, ${repositories} scanned`}>
+    <Sheet title="GitHub" detail={t.gitHub.detail(evidence.login, evidence.repositoriesScanned)}>
       {evidence.facts.length === 0 ? (
-        <p className="text-ink-soft">No known technologies were found in the public repositories.</p>
+        <p className="text-ink-soft">{t.gitHub.none}</p>
       ) : (
         <ul
           ref={list}
           tabIndex={0}
-          aria-label="Skills found on GitHub"
+          aria-label={t.gitHub.skills}
           data-evidence-scroll
           className="relative max-h-56 space-y-0.5 overflow-y-auto text-sm"
         >
@@ -43,7 +43,7 @@ export function GitHubPanel({ evidence, cited }: GitHubPanelProps) {
             >
               <span className="font-medium">{fact.skill}</span>
               <span className="text-right text-ink-soft">
-                {fact.repositories.length === 1 ? fact.repositories[0].name : `${fact.repositories.length} repositories`}
+                {fact.repositories.length === 1 ? fact.repositories[0].name : t.gitHub.repositories(fact.repositories.length)}
               </span>
             </li>
           ))}

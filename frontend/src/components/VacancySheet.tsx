@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ApiError, vacancyFromUrl } from '../api.ts'
+import { useLanguage } from '../i18n/language.ts'
 import { VACANCY_TEXT_MAX_LENGTH, VACANCY_TITLE_LENGTH } from '../limits.ts'
 import { ErrorList, Sheet } from './Sheet.tsx'
 
@@ -8,7 +9,7 @@ export type VacancyDraft = { title: string; text: string }
 type VacancySheetProps = {
   draft: VacancyDraft
   onChange: (draft: VacancyDraft) => void
-  /** "Vacancy" unless several are written on one page. */
+  /** The sheet's name; "Vacancy" in the interface's language unless several share a page. */
   title?: string
   action?: ReactNode
 }
@@ -17,16 +18,17 @@ const field =
   'mt-1 block w-full rounded-sm border border-field bg-input px-3 py-2 text-base font-normal hover:border-ink'
 
 /** The vacancy being written. It is saved when the comparison starts, not before. */
-export function VacancySheet({ draft, onChange, title = 'Vacancy', action }: VacancySheetProps) {
+export function VacancySheet({ draft, onChange, title, action }: VacancySheetProps) {
   // Several sheets can share a page, so each names its own fields.
   const id = useId()
+  const { t } = useLanguage()
 
   return (
-    <Sheet title={title} action={action}>
+    <Sheet title={title ?? t.vacancy.title} action={action}>
       <LinkReader onRead={onChange} current={draft} id={`${id}-url`} />
 
       <label className="mt-4 block text-sm font-medium">
-        Job title
+        {t.vacancy.jobTitle}
         <input
           value={draft.title}
           onChange={(event) => onChange({ ...draft, title: event.target.value })}
@@ -37,10 +39,10 @@ export function VacancySheet({ draft, onChange, title = 'Vacancy', action }: Vac
 
       {/* The hint sits outside the label so it is read as a description, not as the name. */}
       <label htmlFor={`${id}-text`} className="mt-4 block text-sm font-medium">
-        Vacancy text
+        {t.vacancy.text}
       </label>
       <p id={`${id}-hint`} className="text-sm text-ink-soft">
-        Paste the whole posting: responsibilities, requirements, nice-to-haves.
+        {t.vacancy.textHint}
       </p>
       <textarea
         id={`${id}-text`}
@@ -52,7 +54,7 @@ export function VacancySheet({ draft, onChange, title = 'Vacancy', action }: Vac
         className={`${field} resize-y font-serif leading-relaxed`}
       />
       <p id={`${id}-length`} className="mt-2 text-sm text-ink-soft tabular-nums">
-        {draft.text.length.toLocaleString('en')} of {VACANCY_TEXT_MAX_LENGTH.toLocaleString('en')} characters
+        {t.resume.characters(draft.text.length.toLocaleString(t.locale), VACANCY_TEXT_MAX_LENGTH.toLocaleString(t.locale))}
       </p>
     </Sheet>
   )
@@ -63,6 +65,7 @@ export function VacancySheet({ draft, onChange, title = 'Vacancy', action }: Vac
  * the page's comparison form, and a form inside a form would submit that one instead.
  */
 function LinkReader({ current, onRead, id }: { current: VacancyDraft; onRead: (draft: VacancyDraft) => void; id: string }) {
+  const { t } = useLanguage()
   const [url, setUrl] = useState('')
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
@@ -79,11 +82,11 @@ function LinkReader({ current, onRead, id }: { current: VacancyDraft; onRead: (d
       onRead({ title: found.title || current.title, text: found.text })
       setNote(
         found.truncated
-          ? 'The page was longer than a vacancy may be, so its end was cut. Check the text below.'
-          : 'Read from the page. Check the text below before comparing.',
+          ? t.vacancy.cut
+          : t.vacancy.read,
       )
     } catch (error) {
-      setErrors(error instanceof ApiError ? error.messages : ['The page could not be read. Paste the text instead.'])
+      setErrors(error instanceof ApiError ? error.messages : [t.vacancy.readFailed])
     } finally {
       setReading(false)
     }
@@ -92,7 +95,7 @@ function LinkReader({ current, onRead, id }: { current: VacancyDraft; onRead: (d
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium">
-        Link to the posting <span className="font-normal text-ink-soft">(optional)</span>
+        {t.vacancy.link} <span className="font-normal text-ink-soft">{t.compare.optional}</span>
       </label>
       <div className="mt-1 flex gap-2">
         <input
@@ -117,7 +120,7 @@ function LinkReader({ current, onRead, id }: { current: VacancyDraft; onRead: (d
           disabled={reading || url.trim().length === 0}
           className="shrink-0 cursor-pointer rounded-sm border border-ink px-4 py-2 font-medium hover:bg-marker disabled:cursor-default disabled:opacity-60"
         >
-          {reading ? 'Reading…' : 'Fill from link'}
+          {reading ? t.vacancy.reading : t.vacancy.fill}
         </button>
       </div>
       {note && (

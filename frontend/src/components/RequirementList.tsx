@@ -1,5 +1,6 @@
 import type { GitHubFact, Importance, RequirementMatch } from '../api.ts'
-import { STATUS_LABEL, lastPushed, quotedSpans } from '../report.ts'
+import { useLanguage } from '../i18n/language.ts'
+import { lastPushed, quotedSpans } from '../report.ts'
 
 type RequirementListProps = {
   requirements: RequirementMatch[]
@@ -9,16 +10,15 @@ type RequirementListProps = {
   onSelect: (id: string) => void
 }
 
-const SECTIONS: { importance: Importance; title: string }[] = [
-  { importance: 'mustHave', title: 'Must have' },
-  { importance: 'niceToHave', title: 'Nice to have' },
-]
+const SECTIONS: Importance[] = ['mustHave', 'niceToHave']
 
 /** Every requirement with its verdict, the reason, and the evidence quoted in place. */
 export function RequirementList({ requirements, resumeLines, facts, selectedId, onSelect }: RequirementListProps) {
+  const { t } = useLanguage()
   return (
     <div className="space-y-8">
-      {SECTIONS.map(({ importance, title }) => {
+      {SECTIONS.map((importance) => {
+        const title = t.importance[importance]
         const group = requirements.filter((requirement) => requirement.importance === importance)
         if (group.length === 0) return null
 
@@ -53,6 +53,7 @@ type RequirementRowProps = {
 }
 
 function RequirementRow({ requirement, resumeLines, facts, selected, onSelect }: RequirementRowProps) {
+  const { t } = useLanguage()
   const cited = facts.filter((fact) => requirement.gitHubFacts.includes(fact.id))
   const hasEvidence = requirement.resumeLines.length > 0 || cited.length > 0
 
@@ -70,7 +71,7 @@ function RequirementRow({ requirement, resumeLines, facts, selected, onSelect }:
       >
         <span className={`mark mark-${requirement.status} translate-y-0.5`} aria-hidden="true" />
         <span className="flex-1 font-medium">{requirement.text}</span>
-        <span className="shrink-0 text-sm text-ink-soft">{STATUS_LABEL[requirement.status]}</span>
+        <span className="shrink-0 text-sm text-ink-soft">{t.status[requirement.status]}</span>
       </button>
 
       <div className="mt-1 pl-[1.625rem]">
@@ -81,7 +82,7 @@ function RequirementRow({ requirement, resumeLines, facts, selected, onSelect }:
             {requirement.resumeLines.map((line) => (
               <li key={line} className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-2">
                 <span className="text-right text-xs text-ink-soft tabular-nums">
-                  <span className="sr-only">Resume line </span>
+                  <span className="sr-only">{t.list.resumeLine}</span>
                   {line}
                 </span>
                 <span className="font-serif text-[0.95rem] leading-relaxed">
@@ -123,11 +124,14 @@ const MAX_REPOSITORIES_SHOWN = 3
 export function FactSentence({ fact }: { fact: GitHubFact }) {
   const shown = fact.repositories.slice(0, MAX_REPOSITORIES_SHOWN)
   const hidden = fact.repositories.length - shown.length
-  const pushed = lastPushed(fact.repositories)
+  const { t } = useLanguage()
+  const pushed = lastPushed(fact.repositories, t.locale)
 
   return (
     <>
-      On GitHub: {fact.skill} in{' '}
+      {t.list.onGitHub}
+      {fact.skill}
+      {t.list.in}
       {shown.map((repository, index) => (
         <span key={repository.url}>
           {index > 0 && ', '}
@@ -151,8 +155,8 @@ export function FactSentence({ fact }: { fact: GitHubFact }) {
           )}
         </span>
       ))}
-      {hidden > 0 && ` and ${hidden} more`}
-      {pushed && <span className="text-ink-soft">, last pushed {pushed}</span>}
+      {hidden > 0 && t.list.more(hidden)}
+      {pushed && <span className="text-ink-soft">{t.list.lastPushed(pushed)}</span>}
     </>
   )
 }
