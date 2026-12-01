@@ -38,11 +38,11 @@ describe('the interface language', () => {
     )
     expect(screen.getByRole('heading', { name: 'Still to prove' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /Перемкнути на українську/ }))
+    await userEvent.click(screen.getByRole('button', { name: /УК: українська версія/ }))
 
     expect(screen.getByRole('heading', { name: 'Ще треба довести' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('uk')
     expect(localStorage.getItem('prooffit.language')).toBe('uk')
-    expect(screen.getByRole('button', { name: /Switch to English/ })).toHaveTextContent('EN')
+    expect(screen.getByRole('button', { name: /EN: English version/ })).toHaveTextContent('EN')
   })
 })

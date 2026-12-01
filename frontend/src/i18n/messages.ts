@@ -24,7 +24,8 @@ export const en = {
     themeLabel: (theme: string) => `Colour theme: ${theme}. Change it`,
     themes: { system: 'Auto', light: 'Light', dark: 'Dark' },
     language: 'Українська',
-    languageLabel: 'Мова інтерфейсу: англійська. Перемкнути на українську',
+    // Starts with the button's visible text, so it can be named by what it shows.
+    languageLabel: 'УК: українська версія інтерфейсу',
   },
   status: { confirmed: 'Proven', partial: 'Partly proven', missing: 'No evidence' } satisfies Record<MatchStatus, string>,
   importance: { mustHave: 'Must have', niceToHave: 'Nice to have' },
@@ -263,7 +264,7 @@ export const uk: Messages = {
     themeLabel: (theme: string) => `Тема: ${theme}. Змінити`,
     themes: { system: 'Авто', light: 'Світла', dark: 'Темна' },
     language: 'English',
-    languageLabel: 'Interface language: Ukrainian. Switch to English',
+    languageLabel: 'EN: English version of the interface',
   },
   status: { confirmed: 'Доведено', partial: 'Частково', missing: 'Немає доказів' },
   importance: { mustHave: 'Обов’язково', niceToHave: 'Бажано' },
