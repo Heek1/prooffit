@@ -168,7 +168,7 @@ validator would have kept without checking quotes:
 | Engine | Cases run | Cited lines that show the requirement | Lines the quote check removed |
 |---|---|---|---|
 | Keyword baseline | 35 of 35 | 82 of 89 (92.1%) | (does not quote) |
-| Model (`gemini-3.5-flash`) | 19 of 35 | 78 of 78 (100%) | 0 |
+| Model (`gemini-3.5-flash`) | 28 of 35 | 118 of 118 (100%) | 0 |
 | Model (`qwen2.5:1.5b`, local Ollama) | 10 of 35 | 17 of 20 (85.0%) | 0 |
 
 On these cases the quote check removed nothing: neither model cited a line its quote was
