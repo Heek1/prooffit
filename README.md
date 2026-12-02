@@ -172,8 +172,8 @@ validator would have kept without checking quotes:
 | Model (`qwen2.5:1.5b`, local Ollama) | 10 of 35 | 17 of 20 (85.0%) | 0 |
 
 On these cases the quote check removed nothing: neither model cited a line its quote was
-not in, and on those nineteen cases `gemini-3.5-flash` scored 102 of 110 with no unsupported
-claim. The small model's three
+not in, and on those twenty-eight cases `gemini-3.5-flash` scored 147 of 157 with one
+unsupported claim (production Kafka, named only in a skills list, called partial). The small model's three
 wrong lines carry real quotes that are beside the point, such as the PostgreSQL line offered
 for Entity Framework Core. The check holds the model to the words it quotes and lets the
 report mark them; telling a real quote from a relevant one is what the line labels measure,
