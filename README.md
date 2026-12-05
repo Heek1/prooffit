@@ -37,6 +37,11 @@ checks the evidence and computes the score.
   error messages) is still in English.
 - **Ranks several vacancies** against one resume, on a shortlist sorted by score.
 
+While a comparison runs, the model judges the requirements a few at a time
+(`Llm:MatchBatchSize`, 5 by default), and each batch's verdicts appear on the page as soon as
+they are checked, with the rest marked as waiting. If the model fails part-way, the keyword
+engine judges them all again, so a report is never half one engine and half the other.
+
 Choosing a requirement in the report draws a thread to each line it cites in the resume and
 each fact it cites from GitHub, and marks the line of the vacancy the requirement was read
 from, so the reading of the vacancy can be checked as well. If it was read wrongly, the
@@ -172,8 +177,10 @@ validator would have kept without checking quotes:
 | Model (`qwen2.5:1.5b`, local Ollama) | 10 of 35 | 17 of 20 (85.0%) | 0 |
 
 On these cases the quote check removed nothing: neither model cited a line its quote was
-not in, and on those twenty-eight cases `gemini-3.5-flash` scored 147 of 157 with one
-unsupported claim (production Kafka, named only in a skills list, called partial). The small model's three
+not in, and across all 35 cases `gemini-3.5-flash` scored 181 of 196 (92.3%) with three
+unsupported claims, each a partial verdict where the label says none: production Kafka named
+only in a skills list, SOC 2 the candidate had only read about, and commercial Java from
+university projects. The small model's three
 wrong lines carry real quotes that are beside the point, such as the PostgreSQL line offered
 for Entity Framework Core. The check holds the model to the words it quotes and lets the
 report mark them; telling a real quote from a relevant one is what the line labels measure,

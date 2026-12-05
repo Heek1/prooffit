@@ -26,7 +26,10 @@ export type GitHubRepository = Schemas['RepositoryRef']
 export type AnalysisResult = Schemas['AnalysisResult']
 export type Analysis = Schemas['AnalysisResponse']
 
-export type AnalysisProgress = Pick<Analysis, 'status' | 'stage'>
+/** The verdicts reached while matching runs, and the requirements still waiting. */
+export type InterimResult = Schemas['InterimResult']
+
+export type AnalysisProgress = Pick<Analysis, 'status' | 'stage' | 'interim'>
 
 /** A failed request, carrying messages that are ready to show to the user. */
 export class ApiError extends Error {

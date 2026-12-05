@@ -456,7 +456,8 @@
       "AnalysisProgress": {
         "required": [
           "status",
-          "stage"
+          "stage",
+          "interim"
         ],
         "type": "object",
         "properties": {
@@ -465,6 +466,16 @@
           },
           "stage": {
             "$ref": "#/components/schemas/AnalysisStage"
+          },
+          "interim": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterimResult"
+              }
+            ]
           }
         }
       },
@@ -482,7 +493,8 @@
           "requirementsEdited",
           "resume",
           "vacancy",
-          "result"
+          "result",
+          "interim"
         ],
         "type": "object",
         "properties": {
@@ -545,6 +557,16 @@
               },
               {
                 "$ref": "#/components/schemas/AnalysisResult"
+              }
+            ]
+          },
+          "interim": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterimResult"
               }
             ]
           }
@@ -786,6 +808,27 @@
           "niceToHave"
         ]
       },
+      "InterimResult": {
+        "required": [
+          "judged",
+          "pending"
+        ],
+        "type": "object",
+        "properties": {
+          "judged": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequirementMatch"
+            }
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingRequirement"
+            }
+          }
+        }
+      },
       "LlmUsage": {
         "required": [
           "model",
@@ -850,6 +893,25 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PendingRequirement": {
+        "required": [
+          "id",
+          "text",
+          "importance"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "importance": {
+            "$ref": "#/components/schemas/Importance"
           }
         }
       },

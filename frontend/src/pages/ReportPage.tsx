@@ -4,6 +4,7 @@ import { deleteAnalysis, type Analysis, type AnalysisResult } from '../api.ts'
 import { DocumentText } from '../components/DocumentText.tsx'
 import { EvidenceThreads } from '../components/EvidenceThreads.tsx'
 import { GitHubPanel } from '../components/GitHubPanel.tsx'
+import { InterimVerdicts } from '../components/InterimVerdicts.tsx'
 import { Notice, PageShell } from '../components/PageShell.tsx'
 import { PinnedSummary } from '../components/PinnedSummary.tsx'
 import { ProgressSteps } from '../components/ProgressSteps.tsx'
@@ -74,6 +75,7 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
           <div className="mt-8" role="status">
             <ProgressSteps stage={analysis.stage} usesGitHub={analysis.gitHubLogin !== null} />
           </div>
+          {analysis.interim && <InterimVerdicts interim={analysis.interim} />}
         </div>
 
         {/* The resume being read, with a band passing over it for as long as the analysis runs. */}

@@ -117,6 +117,7 @@ describe('reportSummary', () => {
     id: 'a1', gitHubLogin: 'olena-dev', status: 'completed', stage: 'done', engine: 'keyword', error: null,
     createdAt: '2026-11-20T10:00:00Z', completedAt: '2026-11-20T10:00:05Z', expiresAt: '2026-11-21T10:00:00Z',
     requirementsEdited: false,
+    interim: null,
     resume: { id: 'r1', fileName: 'cv.pdf', pageCount: 1, uploadedAt: '', ignoredCharacters: 0,
       text: 'Olena Koval\nBuilt a payments API with ASP.NET Core' },
     vacancy: { id: 'v1', title: 'Backend developer', text: '', createdAt: '' },
