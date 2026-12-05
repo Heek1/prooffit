@@ -51,6 +51,9 @@ namespace ProofFit.Api.Data.Migrations
                     b.Property<string>("GivenRequirements")
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("Interim")
+                        .HasColumnType("jsonb");
+
                     b.Property<DateTimeOffset?>("LeaseExpiresAt")
                         .HasColumnType("timestamp with time zone");
 

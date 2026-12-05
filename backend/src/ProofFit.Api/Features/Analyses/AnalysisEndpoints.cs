@@ -28,15 +28,17 @@ public record AnalysisResponse(
     bool RequirementsEdited,
     ResumeResponse Resume,
     VacancyResponse Vacancy,
-    AnalysisResult? Result)
+    AnalysisResult? Result,
+    InterimResult? Interim)
 {
     public static AnalysisResponse From(Analysis analysis, TimeSpan lifetime) => new(
         analysis.Id, analysis.GitHubLogin, analysis.Status, analysis.Stage, analysis.Engine, analysis.Error,
         analysis.CreatedAt, analysis.CompletedAt, analysis.CreatedAt + lifetime, analysis.GivenRequirements is not null,
-        ResumeResponse.From(analysis.Resume), VacancyResponse.From(analysis.Vacancy), analysis.Result);
+        ResumeResponse.From(analysis.Resume), VacancyResponse.From(analysis.Vacancy), analysis.Result, analysis.Interim);
 }
 
-public record AnalysisProgress(AnalysisStatus Status, AnalysisStage Stage);
+/// <param name="Interim">The verdicts reached so far, while matching runs.</param>
+public record AnalysisProgress(AnalysisStatus Status, AnalysisStage Stage, InterimResult? Interim);
 
 public static class AnalysisEndpoints
 {
@@ -136,10 +138,12 @@ public static class AnalysisEndpoints
             var current = await db.Analyses
                 .AsNoTracking()
                 .Where(a => a.Id == id)
-                .Select(a => new AnalysisProgress(a.Status, a.Stage))
+                .Select(a => new AnalysisProgress(a.Status, a.Stage, a.Interim))
                 .SingleAsync(ct);
 
-            if (current != last)
+            // A new batch of verdicts is a change worth sending, as is a new stage.
+            if (last is null || current.Status != last.Status || current.Stage != last.Stage
+                || current.Interim?.Judged.Count != last.Interim?.Judged.Count)
             {
                 yield return current;
                 last = current;

@@ -93,7 +93,7 @@ public class AnalysisEndpointsTests(ApiFactory factory)
 
         Assert.Contains("event: progress", stream);
         Assert.NotEmpty(events);
-        Assert.Equal(new AnalysisProgress(AnalysisStatus.Completed, AnalysisStage.Done), events[^1]);
+        Assert.Equal(new AnalysisProgress(AnalysisStatus.Completed, AnalysisStage.Done, null), events[^1]);
         Assert.Equal(events.Distinct(), events);
     }
 

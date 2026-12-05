@@ -41,6 +41,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                     result => JsonSerializer.Serialize(result, ApiJson.Options),
                     json => JsonSerializer.Deserialize<AnalysisResult>(json, ApiJson.Options)!);
 
+            analysis.Property(a => a.Interim)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    interim => JsonSerializer.Serialize(interim, ApiJson.Options),
+                    json => JsonSerializer.Deserialize<InterimResult>(json, ApiJson.Options));
+
             analysis.Property(a => a.GivenRequirements)
                 .HasColumnType("jsonb")
                 .HasConversion(

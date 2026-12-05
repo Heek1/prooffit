@@ -38,6 +38,12 @@ public class Analysis
     /// <summary>Null until the analysis completes.</summary>
     public AnalysisResult? Result { get; set; }
 
+    /// <summary>
+    /// The verdicts reached so far while the requirements are being matched, so the page can show
+    /// them as they come. Null before matching starts and once the analysis has ended.
+    /// </summary>
+    public InterimResult? Interim { get; set; }
+
     /// <summary>Until when a worker holds this analysis. Another worker may take it over once this has passed.</summary>
     public DateTimeOffset? LeaseExpiresAt { get; set; }
 
@@ -63,6 +69,12 @@ public record AnalysisResult(
     string? GitHubNote,
     string? EngineNote,
     LlmUsage? Usage);
+
+/// <summary>Where matching has got to: the requirements judged so far, checked, and those still waiting.</summary>
+public record InterimResult(IReadOnlyList<RequirementMatch> Judged, IReadOnlyList<PendingRequirement> Pending);
+
+/// <summary>A requirement read from the vacancy that has no verdict yet.</summary>
+public record PendingRequirement(string Id, string Text, Importance Importance);
 
 /// <summary>A requirement the user wrote or corrected, judged as given instead of read from the vacancy.</summary>
 public record GivenRequirement(string Text, Importance Importance, int? VacancyLine);

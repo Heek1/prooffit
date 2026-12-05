@@ -4,6 +4,7 @@ using ProofFit.Api.Data;
 using ProofFit.Api.Domain;
 using ProofFit.Api.Features.Analyses.Matching;
 using ProofFit.Api.Features.GitHub;
+using Microsoft.Extensions.Options;
 using ProofFit.Api.Features.Llm;
 
 namespace ProofFit.Api.Features.Analyses;
@@ -24,6 +25,7 @@ public class AnalysisRunner(
     KeywordRequirementMatcher keywordMatcher,
     IGitHubEvidenceSource gitHub,
     LlmUsageRecorder llmUsage,
+    IOptions<LlmOptions> llmOptions,
     ILogger<AnalysisRunner> logger)
 {
     private const string FallbackNote =
@@ -63,6 +65,8 @@ public class AnalysisRunner(
             Fail(analysis, "The analysis failed unexpectedly. Try again.");
         }
 
+        // The report, or the reason it failed, takes the place of the verdicts so far.
+        analysis.Interim = null;
         analysis.CompletedAt = Timestamp.Now();
         await db.SaveChangesAsync(ct);
 
@@ -127,23 +131,48 @@ public class AnalysisRunner(
 
         await EnterStageAsync(analysis, AnalysisStage.Matching, ct);
         var resume = new NumberedText(analysis.Resume.Text);
-        IReadOnlyList<ProposedMatch> proposed;
+        IReadOnlyList<RequirementMatch> matches;
         try
         {
-            proposed = await activeMatcher.MatchAsync(requirements, resume, facts, ct);
+            matches = await MatchInBatchesAsync(analysis, activeMatcher, requirements, resume, facts, ct);
         }
         catch (LlmUnavailableException ex)
         {
+            // The keyword engine is instant, so it judges every requirement again rather than
+            // leaving a report half by the model and half by keywords.
             logger.LogWarning(ex, "Model unavailable while matching analysis {AnalysisId}", analysis.Id);
             RecordFallback("match");
             (activeMatcher, engineNote) = (keywordMatcher, FallbackNote);
-            proposed = await keywordMatcher.MatchAsync(requirements, resume, facts, ct);
+            matches = EvidenceValidator.Validate(
+                requirements, await keywordMatcher.MatchAsync(requirements, resume, facts, ct), resume, facts);
         }
-
-        var matches = EvidenceValidator.Validate(requirements, proposed, resume, facts);
         var result = new AnalysisResult(
             Scoring.Score(matches), matches, evidence, gitHubNote, engineNote, llmUsage.Summarise());
         return (result, activeMatcher.EngineName);
+    }
+
+    // The model judges a few requirements per call, and each batch's checked verdicts are saved
+    // at once, so the page can show them while the rest are still being judged. The keyword
+    // engine is instant and takes them all in one go.
+    private async Task<IReadOnlyList<RequirementMatch>> MatchInBatchesAsync(
+        Analysis analysis, IRequirementMatcher activeMatcher, IReadOnlyList<Requirement> requirements,
+        NumberedText resume, IReadOnlyList<GitHubFact> facts, CancellationToken ct)
+    {
+        var size = activeMatcher is KeywordRequirementMatcher ? requirements.Count : Math.Max(1, llmOptions.Value.MatchBatchSize);
+        var judged = new List<RequirementMatch>(requirements.Count);
+
+        foreach (var batch in requirements.Chunk(size))
+        {
+            var proposed = await activeMatcher.MatchAsync(batch, resume, facts, ct);
+            judged.AddRange(EvidenceValidator.Validate(batch, proposed, resume, facts));
+            if (judged.Count == requirements.Count) break;
+
+            analysis.Interim = new InterimResult(
+                judged.ToList(),
+                requirements.Skip(judged.Count).Select(r => new PendingRequirement(r.Id, r.Text, r.Importance)).ToList());
+            await db.SaveChangesAsync(ct);
+        }
+        return judged;
     }
 
     // The same resume, vacancy and GitHub login give the same report, so a recent one is
