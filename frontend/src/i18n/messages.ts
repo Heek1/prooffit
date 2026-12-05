@@ -109,6 +109,8 @@ export const en = {
     failedDetail: 'The analysis failed. Try again.',
     startNew: 'Start a new comparison',
     comparing: (title: string) => `Comparing your resume with “${title}”`,
+    soFar: 'Verdicts so far',
+    waiting: 'Waiting',
     headline: (shown: number, total: number) => `${shown} of ${total} ${enPlural(total, 'requirement', 'requirements')} proven`,
     remainder: (partial: number, missing: number) =>
       [partial > 0 ? `${partial} partly proven` : '', missing > 0 ? `${missing} without evidence` : ''].filter(Boolean).join(', '),
@@ -348,6 +350,8 @@ export const uk: Messages = {
     failedDetail: 'Аналіз завершився помилкою. Спробуйте ще раз.',
     startNew: 'Почати нове порівняння',
     comparing: (title: string) => `Порівнюємо ваше резюме з «${title}»`,
+    soFar: 'Вердикти на цей момент',
+    waiting: 'Чекає',
     headline: (shown: number, total: number) =>
       `Доведено ${shown} з ${total} ${ukPlural(total, 'вимоги', 'вимог', 'вимог')}`,
     remainder: (partial: number, missing: number) =>

@@ -232,11 +232,42 @@ public class AnalysisWithModelTests(ApiFactory factory)
 
     private readonly StubOpenAi _second = new();
 
-    private HttpClient WithModel(bool gemini = true, bool second = false, string geminiModel = "gemini-test", string secondModel = "gpt-test") => factory
+    [Fact]
+    public async Task The_model_judges_requirements_in_batches_and_the_report_holds_them_all()
+    {
+        _gemini.ExtractAnswer = """
+            { "requirements": [
+                { "text": "Kubernetes in production", "importance": "must", "line": 2 },
+                { "text": "Team leadership", "importance": "nice", "line": 3 },
+                { "text": "Docker", "importance": "must", "line": 4 }
+            ] }
+            """;
+        // One answer for all three; each batch reads the verdicts for its own requirements.
+        _gemini.MatchAnswer = """
+            { "matches": [
+                { "requirementId": "R1", "status": "missing", "reason": "Not shown.", "evidence": [], "gitHubFacts": [] },
+                { "requirementId": "R2", "status": "missing", "reason": "Not shown.", "evidence": [], "gitHubFacts": [] },
+                { "requirementId": "R3", "status": "confirmed", "reason": "Docker on line 2.", "evidence": [{ "line": 2, "quote": "Docker" }], "gitHubFacts": [] }
+            ] }
+            """;
+
+        var analysis = await WithModel(batchSize: 2).AnalyseAsync(Resume("the batch test"), Vacancy);
+
+        // One call to read the vacancy, then two to match: requirements 1 and 2, then 3.
+        Assert.Equal(3, _gemini.Requests.Count);
+        Assert.Equal("gemini-test", analysis.Engine);
+        Assert.Equal(["R1", "R2", "R3"], analysis.Result!.Requirements.Select(r => r.Id));
+        Assert.Equal(MatchStatus.Confirmed, analysis.Result.Requirements[2].Status);
+        Assert.Null(analysis.Interim);
+    }
+
+    private HttpClient WithModel(
+        bool gemini = true, bool second = false, string geminiModel = "gemini-test", string secondModel = "gpt-test", int? batchSize = null) => factory
         .WithWebHostBuilder(builder =>
         {
             if (gemini) builder.UseSetting("Llm:ApiKey", "test-key");
             builder.UseSetting("Llm:Model", geminiModel);
+            if (batchSize is { } size) builder.UseSetting("Llm:MatchBatchSize", size.ToString());
             if (second)
             {
                 builder.UseSetting("Llm:Fallback:BaseUrl", "https://api.example.test/v1/");

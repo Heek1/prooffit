@@ -13,6 +13,12 @@ public class LlmOptions
 
     public string BaseUrl { get; set; } = "https://generativelanguage.googleapis.com/v1beta/";
 
+    /// <summary>
+    /// How many requirements the model judges in one call. Smaller batches let the report fill in
+    /// sooner, at the price of more calls, each of which repeats the resume.
+    /// </summary>
+    public int MatchBatchSize { get; set; } = 5;
+
     /// <summary>A second provider, asked when Gemini gives no usable answer, or alone when Gemini has no key.</summary>
     public OpenAiCompatibleOptions Fallback { get; set; } = new();
 

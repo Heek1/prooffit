@@ -465,6 +465,7 @@ export interface components {
         AnalysisProgress: {
             status: components["schemas"]["AnalysisStatus"];
             stage: components["schemas"]["AnalysisStage"];
+            interim: null | components["schemas"]["InterimResult"];
         };
         AnalysisResponse: {
             /** Format: uuid */
@@ -484,6 +485,7 @@ export interface components {
             resume: components["schemas"]["ResumeResponse"];
             vacancy: components["schemas"]["VacancyResponse"];
             result: null | components["schemas"]["AnalysisResult"];
+            interim: null | components["schemas"]["InterimResult"];
         };
         AnalysisResult: {
             /** Format: int32 */
@@ -543,6 +545,10 @@ export interface components {
         IFormFile: string;
         /** @enum {unknown} */
         Importance: "mustHave" | "niceToHave";
+        InterimResult: {
+            judged: components["schemas"]["RequirementMatch"][];
+            pending: components["schemas"]["PendingRequirement"][];
+        };
         LlmUsage: {
             model: string;
             /** Format: int32 */
@@ -562,6 +568,11 @@ export interface components {
         };
         PastedResumeRequest: {
             text: null | string;
+        };
+        PendingRequirement: {
+            id: string;
+            text: string;
+            importance: components["schemas"]["Importance"];
         };
         PurposeUsage: {
             purpose: string;

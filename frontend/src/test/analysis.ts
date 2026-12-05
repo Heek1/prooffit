@@ -18,6 +18,7 @@ export function analysis(
     completedAt: null,
     expiresAt: '2026-12-01T09:00:00Z',
     requirementsEdited: false,
+    interim: null,
     resume: { id: 'r1', fileName: 'cv.pdf', pageCount: 1, text: 'Backend developer', uploadedAt: '', ignoredCharacters: 0 },
     vacancy: { id: `v-${id}`, title, text: 'A vacancy', createdAt: '' },
     result:
