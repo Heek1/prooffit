@@ -61,6 +61,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analyses/{id}/requirements/{requirementId}/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    requirementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LineSuggestion"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usage": {
         parameters: {
             query?: never;
@@ -548,6 +602,13 @@ export interface components {
         InterimResult: {
             judged: components["schemas"]["RequirementMatch"][];
             pending: components["schemas"]["PendingRequirement"][];
+        };
+        LineSuggestion: {
+            /** Format: int32 */
+            line: null | number;
+            before: null | string;
+            after: null | string;
+            note: string;
         };
         LlmUsage: {
             model: string;

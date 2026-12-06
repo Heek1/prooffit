@@ -35,6 +35,14 @@ public class LineSuggesterTests
         Assert.Equal(new LineSuggestion(null, null, null, LineSuggester.Invented), suggestion);
     }
 
+    [Fact]
+    public void Offers_no_rewrite_when_the_model_gives_the_line_back_unchanged()
+    {
+        var suggestion = LineSuggester.Check(new LineSuggester.Answer(3, "  postgresql in   production. ", "Already shows it."), Resume);
+
+        Assert.Equal(new LineSuggestion(null, null, null, LineSuggester.Unchanged), suggestion);
+    }
+
     [Theory]
     [InlineData(0, "anything")]
     [InlineData(9, "a line that does not exist")]

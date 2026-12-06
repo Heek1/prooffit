@@ -73,6 +73,10 @@ public class LineSuggester(ILlmClient llm)
             return new LineSuggestion(null, null, null, NothingToBuildOn);
         if (after.Length > MaxLength) after = after[..MaxLength].TrimEnd() + "…";
 
+        // A rewrite that changes nothing is no suggestion: the line already says what it can.
+        if (string.Equals(Squash(after), Squash(resume[line]), StringComparison.OrdinalIgnoreCase))
+            return new LineSuggestion(null, null, null, Unchanged);
+
         var known = SkillCatalog.FindIn(string.Join('\n', resume.Lines)).Select(skill => skill.Name).ToHashSet();
         if (SkillCatalog.FindIn(after).Any(skill => !known.Contains(skill.Name)))
             return new LineSuggestion(null, null, null, Invented);
@@ -80,6 +84,11 @@ public class LineSuggester(ILlmClient llm)
         var note = (answer.Note ?? "").Trim();
         return new LineSuggestion(line, resume[line], after, note.Length > 0 ? note : "The line now names the requirement plainly.");
     }
+
+    public const string Unchanged =
+        "The resume already says as much about this as it can; a rewrite would only change the wording. Add more only if it is true.";
+
+    private static string Squash(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.');
 
     public record Answer(int? Line, string? After, string? Note);
 }

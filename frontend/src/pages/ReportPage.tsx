@@ -175,6 +175,7 @@ function Report({ analysis, result }: { analysis: Analysis; result: AnalysisResu
                 facts={result.gitHub?.facts ?? []}
                 selectedId={selectedId}
                 onSelect={choose}
+                analysisId={analysis.id}
               />
             </>
           )}
