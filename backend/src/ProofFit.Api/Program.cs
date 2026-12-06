@@ -4,6 +4,7 @@ using ProofFit.Api;
 using ProofFit.Api.Data;
 using ProofFit.Api.Features.Analyses;
 using ProofFit.Api.Features.Analyses.Matching;
+using ProofFit.Api.Features.Analyses.Suggestions;
 using ProofFit.Api.Features.GitHub;
 using ProofFit.Api.Features.Llm;
 using ProofFit.Api.Features.Resumes;
@@ -157,6 +158,7 @@ app.MapResumeEndpoints();
 app.MapVacancyEndpoints();
 app.MapAnalysisEndpoints();
 app.MapRerunEndpoint();
+app.MapSuggestionEndpoint();
 app.MapUsageEndpoints();
 
 app.Run();

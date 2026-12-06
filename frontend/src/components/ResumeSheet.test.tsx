@@ -17,6 +17,13 @@ const upload = vi.mocked(uploadResume)
 
 const RESUME_TEXT = 'Backend developer\nFive years with ASP.NET Core and PostgreSQL'
 
+// Pasted rather than typed: a resume arrives by paste, and typing it key by key is slow enough
+// to run out of time when the whole suite runs at once.
+async function pasteText(text: string) {
+  await userEvent.click(screen.getByRole('textbox', { name: 'Resume text' }))
+  await userEvent.paste(text)
+}
+
 function resume(overrides: Partial<Resume> = {}): Resume {
   return { id: 'r1', fileName: 'cv.pdf', pageCount: 2, text: RESUME_TEXT, uploadedAt: '', ignoredCharacters: 0, ...overrides }
 }
@@ -34,7 +41,7 @@ describe('the resume sheet', () => {
     render(<ResumeSheet resume={null} onChange={onChange} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Paste the text instead' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'Resume text' }), RESUME_TEXT)
+    await pasteText(RESUME_TEXT)
     await userEvent.click(screen.getByRole('button', { name: 'Use this text' }))
 
     expect(paste).toHaveBeenCalledWith(RESUME_TEXT)
@@ -51,7 +58,7 @@ describe('the resume sheet', () => {
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Paste the text instead' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'Resume text' }), RESUME_TEXT)
+    await pasteText(RESUME_TEXT)
     await userEvent.click(screen.getByRole('button', { name: 'Use this text' }))
 
     expect(paste).toHaveBeenCalled()
@@ -74,7 +81,7 @@ describe('the resume sheet', () => {
     render(<ResumeSheet resume={null} onChange={() => {}} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Paste the text instead' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'Resume text' }), RESUME_TEXT)
+    await pasteText(RESUME_TEXT)
     await userEvent.click(screen.getByRole('button', { name: 'Use this text' }))
 
     expect(await screen.findByText('Too many requests. Wait a few minutes and try again.')).toBeInTheDocument()

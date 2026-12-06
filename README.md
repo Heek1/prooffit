@@ -36,6 +36,9 @@ checks the evidence and computes the score.
   or dark theme. The interface is translated; what the server writes (verdict reasons, notes,
   error messages) is still in English.
 - **Ranks several vacancies** against one resume, on a shortlist sorted by score.
+- **Suggests a resume line** for a requirement not yet proven, rewritten from what the resume
+  already says and shown before and after. A rewrite that names a technology the resume never
+  mentions is refused in code, and one that changes nothing is not shown.
 
 While a comparison runs, the model judges the requirements a few at a time
 (`Llm:MatchBatchSize`, 5 by default), and each batch's verdicts appear on the page as soon as

@@ -85,6 +85,14 @@ export function rerunAnalysis(
   return send<Analysis>(`/api/analyses/${id}/rerun`, json({ requirements }))
 }
 
+/** A resume line rewritten to show a requirement, or the reason there is none. */
+export type LineSuggestion = Schemas['LineSuggestion']
+
+/** Asks how one resume line could show a requirement the report does not show as proven. */
+export function suggestLine(analysisId: string, requirementId: string): Promise<LineSuggestion> {
+  return send<LineSuggestion>(`/api/analyses/${analysisId}/requirements/${encodeURIComponent(requirementId)}/suggestion`, { method: 'POST' })
+}
+
 /** Deletes a comparison and its documents at once. */
 export function deleteAnalysis(id: string): Promise<void> {
   return send<void>(`/api/analyses/${id}`, { method: 'DELETE' })

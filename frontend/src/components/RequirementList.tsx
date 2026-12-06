@@ -1,6 +1,7 @@
 import type { GitHubFact, Importance, RequirementMatch } from '../api.ts'
 import { useLanguage } from '../i18n/language.ts'
 import { lastPushed, quotedSpans } from '../report.ts'
+import { SuggestLine } from './SuggestLine.tsx'
 
 type RequirementListProps = {
   requirements: RequirementMatch[]
@@ -8,12 +9,14 @@ type RequirementListProps = {
   facts: GitHubFact[]
   selectedId: string | null
   onSelect: (id: string) => void
+  /** When given, a requirement not yet proven offers a suggested resume line. */
+  analysisId?: string
 }
 
 const SECTIONS: Importance[] = ['mustHave', 'niceToHave']
 
 /** Every requirement with its verdict, the reason, and the evidence quoted in place. */
-export function RequirementList({ requirements, resumeLines, facts, selectedId, onSelect }: RequirementListProps) {
+export function RequirementList({ requirements, resumeLines, facts, selectedId, onSelect, analysisId }: RequirementListProps) {
   const { t } = useLanguage()
   return (
     <div className="space-y-8">
@@ -34,6 +37,7 @@ export function RequirementList({ requirements, resumeLines, facts, selectedId, 
                   facts={facts}
                   selected={requirement.id === selectedId}
                   onSelect={() => onSelect(requirement.id)}
+                  analysisId={analysisId}
                 />
               ))}
             </ul>
@@ -50,9 +54,10 @@ type RequirementRowProps = {
   facts: GitHubFact[]
   selected: boolean
   onSelect: () => void
+  analysisId?: string
 }
 
-function RequirementRow({ requirement, resumeLines, facts, selected, onSelect }: RequirementRowProps) {
+function RequirementRow({ requirement, resumeLines, facts, selected, onSelect, analysisId }: RequirementRowProps) {
   const { t } = useLanguage()
   const cited = facts.filter((fact) => requirement.gitHubFacts.includes(fact.id))
   const hasEvidence = requirement.resumeLines.length > 0 || cited.length > 0
@@ -76,6 +81,9 @@ function RequirementRow({ requirement, resumeLines, facts, selected, onSelect }:
 
       <div className="mt-1 pl-[1.625rem]">
         <p className="text-ink-soft">{requirement.reason}</p>
+        {analysisId && requirement.status !== 'confirmed' && (
+          <SuggestLine analysisId={analysisId} requirementId={requirement.id} />
+        )}
 
         {hasEvidence && (
           <ul className="mt-3 space-y-1.5 border-l-2 border-marker-deep pl-3">
