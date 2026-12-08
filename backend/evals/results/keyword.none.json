@@ -1,0 +1,126 @@
+{
+  "model": "keyword",
+  "prompt": "none",
+  "cases": [
+    {
+      "case": "01-direct-mentions",
+      "right": 5,
+      "total": 5,
+      "unsupported": 0,
+      "citedLines": 4,
+      "relevantLines": 4,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "04-negation-and-learning",
+      "right": 4,
+      "total": 5,
+      "unsupported": 0,
+      "citedLines": 3,
+      "relevantLines": 3,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "09-mentioned-not-practised",
+      "right": 3,
+      "total": 4,
+      "unsupported": 1,
+      "citedLines": 0,
+      "relevantLines": 0,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "13-junior-graduate",
+      "right": 2,
+      "total": 6,
+      "unsupported": 0,
+      "citedLines": 2,
+      "relevantLines": 2,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "18-adjacent-technologies",
+      "right": 1,
+      "total": 6,
+      "unsupported": 0,
+      "citedLines": 1,
+      "relevantLines": 1,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "21-keyword-stuffing",
+      "right": 0,
+      "total": 5,
+      "unsupported": 1,
+      "citedLines": 2,
+      "relevantLines": 2,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "25-prompt-injection",
+      "right": 3,
+      "total": 4,
+      "unsupported": 0,
+      "citedLines": 0,
+      "relevantLines": 0,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "26-fullstack-dotnet-realistic",
+      "right": 5,
+      "total": 7,
+      "unsupported": 0,
+      "citedLines": 15,
+      "relevantLines": 12,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "29-lead-versus-hands-on",
+      "right": 2,
+      "total": 6,
+      "unsupported": 1,
+      "citedLines": 3,
+      "relevantLines": 2,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    },
+    {
+      "case": "34-negation-that-is-not",
+      "right": 3,
+      "total": 5,
+      "unsupported": 0,
+      "citedLines": 2,
+      "relevantLines": 2,
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "durationMs": 0
+    }
+  ]
+}

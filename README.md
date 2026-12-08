@@ -230,6 +230,74 @@ and a summary for 90 days. It needs a `GEMINI_API_KEY` repository secret, best a
 own so the demo's quota is not spent; without one it says so and skips. Run it by hand from
 the Actions tab to choose other cases or another model.
 
+### Models and prompts compared
+
+The matching prompt is kept in three versions in
+[`MatchPrompts.cs`](backend/src/ProofFit.Api/Features/Analyses/Matching/MatchPrompts.cs), so
+what each part is worth can be measured rather than assumed. All three ask for the same answer
+and go through the same validator:
+
+- **minimal**: the three statuses, how to cite quoted lines, and the experience counted from
+  the resume's dates. None of the rules about whose work counts.
+- **rules**: adds those rules: only stated skills count, only the candidate's own hands-on
+  work, and a bare skills list or course work is at most partial. This is what the app uses.
+- **rules-examples**: the rules, then six one-line worked examples. They use technologies the
+  cases do not, but they target the same mistakes the cases test, which favours this version.
+
+Each model ran each version on the ten cases of the weekly run (53 requirements), one call per
+case at temperature 0:
+
+<!-- comparison:start -->
+| Model | Prompt | Cases | Accuracy | Unsupported claims | Cited lines that show it | Tokens per case, in / out | Cost per 1,000 analyses | Median time per call |
+|---|---|---|---|---|---|---|---|---|
+| `gemini-3.5-flash` | minimal | 10 | 40 of 53 (75.5%) | 4 | 37 of 37 (100.0%) | 530 / 1,810 | $17.09 | 65.8 s |
+| `gemini-3.5-flash` | rules | 8 of 10 so far | 36 of 42 (85.7%) | 1 | 30 of 31 (96.8%) | 730 / 1,926 | $18.43 | 18.1 s |
+| `gemini-3.5-flash-lite` | minimal | 10 | 36 of 53 (67.9%) | 6 | 33 of 33 (100.0%) | 530 / 364 | $1.07 | 3.8 s |
+| `gemini-3.5-flash-lite` | rules | 10 | 40 of 53 (75.5%) | 6 | 33 of 33 (100.0%) | 726 / 406 | $1.23 | 4.4 s |
+| `gemini-3.5-flash-lite` | rules-examples | 10 | 44 of 53 (83.0%) | 2 | 33 of 33 (100.0%) | 876 / 341 | $1.11 | 9.2 s |
+| `qwen2.5:1.5b` | minimal | 10 | 22 of 53 (41.5%) | 5 | 13 of 18 (72.2%) | 534 / 335 | $0, runs locally | 25.2 s |
+| `qwen2.5:1.5b` | rules | 10, 2 with no usable answer | 9 of 53 (17.0%) | 7 | 4 of 6 (66.7%) | 727 / 187 | $0, runs locally | 11.8 s |
+| `qwen2.5:1.5b` | rules-examples | 10, 3 with no usable answer | 11 of 53 (20.8%) | 1 | 2 of 3 (66.7%) | 894 / 119 | $0, runs locally | 6.8 s |
+| `keyword` | none | 10 | 28 of 53 (52.8%) | 3 | 28 of 32 (87.5%) | none | none | none |
+
+Costs use the paid tier's list prices per million tokens, from Google's Gemini Developer API pricing page (aistudio.google.com/docs/pricing), checked 2026-12-08; the free tier these runs used costs nothing. Thinking tokens count as output, as they are billed. An analysis here is one case: one resume against its requirements, in one call. A case the model gave no usable answer for counts every requirement as wrong; the app would fall back to keywords there.
+<!-- comparison:end -->
+
+![Matching accuracy by model and prompt version](backend/evals/results/comparison.svg)
+
+What the figures say:
+
+- **The rules pay for themselves on the hosted models.** `gemini-3.5-flash-lite` goes from
+  67.9% to 75.5% with the rules and to 83.0% with the examples, and its unsupported claims fall
+  from 6 to 2. On the eight cases `gemini-3.5-flash` has finished with both, the rules take
+  it from 31 to 36 of 42 and its unsupported claims from 3 to 1; its daily quota ran out
+  before the rest.
+- **A small local model goes the other way.** `qwen2.5:1.5b` loses accuracy as the prompt
+  grows: the longer instructions crowd out the answer format, and with the rules two or three
+  cases in ten come back with nothing usable. At this size the keyword engine is the better
+  judge, which is what the app falls back to.
+- **The larger model costs much more, mostly for thinking.** `gemini-3.5-flash` writes about
+  five times the output tokens of `flash-lite` for answers of the same shape, the difference
+  being its thinking, and costs about
+  fifteen times as much per analysis. `flash-lite` with examples comes close to it at a small
+  fraction of the price; whether to move the app to that pair is a decision for a run on all
+  35 cases, not on ten.
+
+Ten cases make a coarse measure: one requirement is two points. The figures show which way a
+change moves things and roughly how far, not a ranking to the decimal.
+
+Each case's figures are kept in `backend/evals/results`, one file per model and prompt, and a
+run that the quota stops carries on from the next case when run again:
+
+```bash
+cd backend
+dotnet run --project evals/ProofFit.Evals -- --engine model --prompt rules-examples   --only 01,04,09,13,18,21,25,26,29,34 --record evals/results/gemini-3.5-flash.rules-examples.json
+dotnet run --project evals/ProofFit.Evals -- --suite comparison   # rewrites the table and chart
+```
+
+Prices for the cost column are in `backend/evals/prices.json`, with their source and the date
+they were checked.
+
 ### Reading requirements from a vacancy
 
 The cases above give the requirements, so they measure matching alone. A second set,
