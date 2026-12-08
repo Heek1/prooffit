@@ -95,18 +95,18 @@ public class OpenAiCompatibleClient(
 
         var message = response?.Choices?.FirstOrDefault()?.Message;
         if (!string.IsNullOrWhiteSpace(message?.Refusal))
-            throw new LlmUnavailableException("The model declined to answer.");
+            throw new LlmAnswerException("The model declined to answer.");
         if (string.IsNullOrWhiteSpace(message?.Content))
-            throw new LlmUnavailableException("The model returned no answer.");
+            throw new LlmAnswerException("The model returned no answer.");
 
         try
         {
             return JsonSerializer.Deserialize<T>(message.Content, ApiJson.Options)
-                ?? throw new LlmUnavailableException("The model returned an empty answer.");
+                ?? throw new LlmAnswerException("The model returned an empty answer.");
         }
         catch (JsonException ex)
         {
-            throw new LlmUnavailableException("The model's answer was not the JSON that was asked for.", ex);
+            throw new LlmAnswerException("The model's answer was not the JSON that was asked for.", ex);
         }
     }
 

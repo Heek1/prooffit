@@ -71,6 +71,21 @@ public class GeminiClientTests
     }
 
     [Fact]
+    public async Task Counts_thinking_tokens_as_output_since_they_are_billed_as_output()
+    {
+        _gemini.RawBody = """
+            {
+              "candidates": [ { "content": { "parts": [ { "text": "{ \"requirements\": [] }" } ] } } ],
+              "usageMetadata": { "promptTokenCount": 100, "candidatesTokenCount": 20, "thoughtsTokenCount": 300 }
+            }
+            """;
+
+        await Generate();
+
+        Assert.Equal((100, 320), (_usage.Summarise()!.InputTokens, _usage.Summarise()!.OutputTokens));
+    }
+
+    [Fact]
     public async Task Reports_the_model_as_unavailable_when_the_request_is_refused()
     {
         _gemini.Refuse = true;
@@ -84,12 +99,22 @@ public class GeminiClientTests
     [Theory]
     [InlineData("""{ "candidates": [] }""")]                                                        // blocked or empty
     [InlineData("""{ "candidates": [{ "content": { "parts": [{ "text": "Sure! Here you go" }] } }] }""")]  // not JSON
-    [InlineData("not even an envelope")]
-    public async Task Reports_the_model_as_unavailable_when_the_answer_is_unusable(string responseBody)
+    public async Task Reports_an_unusable_answer_as_the_models_fault(string responseBody)
     {
         _gemini.RawBody = responseBody;
 
-        await Assert.ThrowsAsync<LlmUnavailableException>(Generate);
+        await Assert.ThrowsAsync<LlmAnswerException>(Generate);
+    }
+
+    [Fact]
+    public async Task Reports_a_reply_that_is_not_geminis_as_the_model_being_out_of_reach()
+    {
+        // A broken envelope comes from the service or the network, not from the model's answer.
+        _gemini.RawBody = "not even an envelope";
+
+        var error = await Assert.ThrowsAsync<LlmUnavailableException>(Generate);
+
+        Assert.Equal("The model could not be reached.", error.Message);
     }
 
     private Task<Answer> Generate()

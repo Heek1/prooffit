@@ -54,6 +54,12 @@ public class OpenAiCompatibleOptions
 /// </summary>
 public class LlmUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
+/// <summary>
+/// The model answered, but with nothing usable: empty, not the JSON asked for, or about none
+/// of the requirements. Unlike a refusal or an outage, this says something about the model.
+/// </summary>
+public class LlmAnswerException(string message, Exception? inner = null) : LlmUnavailableException(message, inner);
+
 /// <param name="Purpose">What the call is for, used in logs: "extract" or "match".</param>
 /// <param name="Schema">A JSON Schema the answer must follow.</param>
 public record LlmPrompt(string Purpose, string System, string User, JsonNode Schema);

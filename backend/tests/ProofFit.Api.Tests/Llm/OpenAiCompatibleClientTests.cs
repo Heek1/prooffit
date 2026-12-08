@@ -76,7 +76,7 @@ public class OpenAiCompatibleClientTests
     {
         _server.RawBody = body;
 
-        var error = await Assert.ThrowsAsync<LlmUnavailableException>(() => Generate());
+        var error = await Assert.ThrowsAsync<LlmAnswerException>(() => Generate());
 
         Assert.Equal(expected, error.Message);
     }
