@@ -89,6 +89,9 @@ words ("Java" is not found in "JavaScript"); a quote that is in exactly one othe
 the citation there, since a model sometimes numbers the line next to the one it means. The
 report marks the quoted words in each cited line.
 
+How this came about, what it catches and what it does not, is told at more length in an
+article, [How not to let an LLM invent a resume match](docs/articles/no-invented-evidence.md).
+
 ## Design decisions
 
 Each has a longer record, with what it costs, in [docs/decisions](docs/decisions/README.md).
