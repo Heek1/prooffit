@@ -90,8 +90,7 @@ the citation there, since a model sometimes numbers the line next to the one it 
 report marks the quoted words in each cited line.
 
 How this came about, what it catches and what it does not, is told at more length in an
-article, [How not to let an LLM invent a resume match](docs/articles/no-invented-evidence.uk.md)
-(in Ukrainian), with [a short English version](docs/articles/no-invented-evidence.linkedin.md).
+article, [How not to let an LLM invent a resume match](docs/articles/no-invented-evidence.md).
 
 ## Design decisions
 
