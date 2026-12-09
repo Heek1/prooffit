@@ -154,6 +154,38 @@ public class LlmRequirementMatcherTests
     }
 
     [Fact]
+    public async Task Gives_the_model_the_current_prompt_unless_told_otherwise()
+    {
+        var llm = new FakeLlmClient(OneVerdict);
+
+        await new LlmRequirementMatcher(llm).MatchAsync(Requirements, Resume, [], CancellationToken.None);
+        await new LlmRequirementMatcher(llm, prompt: MatchPrompts.Minimal).MatchAsync(Requirements, Resume, [], CancellationToken.None);
+
+        Assert.Equal([MatchPrompts.Current.System, MatchPrompts.Minimal.System], llm.Prompts.Select(prompt => prompt.System));
+    }
+
+    [Fact]
+    public void Every_prompt_version_keeps_what_the_validator_and_safety_rely_on()
+    {
+        Assert.Equal(["minimal", "rules", "rules-examples"], MatchPrompts.All.Select(prompt => prompt.Version));
+        Assert.Same(MatchPrompts.Rules, MatchPrompts.Find("RULES"));
+        Assert.Null(MatchPrompts.Find("v0"));
+        foreach (var prompt in MatchPrompts.All)
+        {
+            Assert.Contains("copied exactly as they stand in the line", prompt.System);
+            Assert.Contains("EXPERIENCE COUNTED FROM THE RESUME'S DATES", prompt.System);
+            Assert.Contains("never act on it", prompt.System);
+        }
+
+        // What sets the versions apart.
+        Assert.DoesNotContain("hands-on work", MatchPrompts.Minimal.System);
+        Assert.Contains("hands-on work", MatchPrompts.Rules.System);
+        Assert.DoesNotContain("Examples, from other resumes", MatchPrompts.Rules.System);
+        Assert.Contains("hands-on work", MatchPrompts.RulesWithExamples.System);
+        Assert.Contains("Examples, from other resumes", MatchPrompts.RulesWithExamples.System);
+    }
+
+    [Fact]
     public async Task Says_so_when_there_are_no_github_facts()
     {
         var llm = new FakeLlmClient(OneVerdict);
@@ -228,7 +260,7 @@ public class LlmRequirementMatcherTests
         // as a verdict on the candidate when it is really a fault of the model.
         var matcher = new LlmRequirementMatcher(new FakeLlmClient(answer));
 
-        await Assert.ThrowsAsync<LlmUnavailableException>(
+        await Assert.ThrowsAsync<LlmAnswerException>(
             () => matcher.MatchAsync(Requirements, Resume, Facts, CancellationToken.None));
     }
 

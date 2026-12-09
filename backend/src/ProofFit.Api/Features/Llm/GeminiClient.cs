@@ -75,7 +75,9 @@ public class GeminiClient(
             throw new LlmUnavailableException("The model could not be reached.", ex);
         }
 
-        var (inputTokens, outputTokens) = (response?.UsageMetadata?.PromptTokenCount ?? 0, response?.UsageMetadata?.CandidatesTokenCount ?? 0);
+        // Thinking tokens are reported apart from the answer's, and billed as output too.
+        var inputTokens = response?.UsageMetadata?.PromptTokenCount ?? 0;
+        var outputTokens = (response?.UsageMetadata?.CandidatesTokenCount ?? 0) + (response?.UsageMetadata?.ThoughtsTokenCount ?? 0);
         usage.Record(Model, prompt.Purpose, inputTokens, outputTokens, Stopwatch.GetElapsedTime(started));
         activity?.SetTag("gen_ai.usage.input_tokens", inputTokens);
         activity?.SetTag("gen_ai.usage.output_tokens", outputTokens);
@@ -84,16 +86,16 @@ public class GeminiClient(
 
         var text = response?.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text;
         if (string.IsNullOrWhiteSpace(text))
-            throw new LlmUnavailableException("The model returned no answer.");
+            throw new LlmAnswerException("The model returned no answer.");
 
         try
         {
             return JsonSerializer.Deserialize<T>(text, ApiJson.Options)
-                ?? throw new LlmUnavailableException("The model returned an empty answer.");
+                ?? throw new LlmAnswerException("The model returned an empty answer.");
         }
         catch (JsonException ex)
         {
-            throw new LlmUnavailableException("The model's answer was not the JSON that was asked for.", ex);
+            throw new LlmAnswerException("The model's answer was not the JSON that was asked for.", ex);
         }
     }
 
@@ -129,5 +131,5 @@ public class GeminiClient(
 
     private record Part(string? Text);
 
-    private record Usage(int PromptTokenCount, int CandidatesTokenCount);
+    private record Usage(int PromptTokenCount, int CandidatesTokenCount, int ThoughtsTokenCount);
 }

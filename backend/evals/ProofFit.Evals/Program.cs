@@ -11,6 +11,10 @@
 //   dotnet run --project evals/ProofFit.Evals -- --markdown out.md     also write the figures as a markdown summary
 //   dotnet run --project evals/ProofFit.Evals -- --suite extraction    measure reading requirements from vacancies
 //   ... --suite extraction --min-recall 0.7 --min-precision 0.8        fail below these
+//   ... --engine model --prompt minimal                                 judge with another version of the prompt
+//   ... --record evals/results/x.json                                   keep each case's figures in x.json, skip those
+//                                                                       already there, so a run can resume another day
+//   dotnet run --project evals/ProofFit.Evals -- --suite comparison     the model × prompt table and chart from those files
 //
 // A model on a free tier allows only a few calls a day, one per case here. When it stops
 // answering, the run ends with the cases it finished and says where to resume.
@@ -37,6 +41,23 @@ var from = Option("--from");
 var only = Option("--only")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 var showMisses = args.Contains("--show-misses");
 var suite = Option("--suite") ?? "matching";
+var recordPath = Option("--record");
+
+if (suite == "comparison") return WriteComparison();
+
+var prompt = MatchPrompts.Current;
+if (Option("--prompt") is { } version)
+{
+    if (MatchPrompts.Find(version) is not { } chosen)
+    {
+        Console.Error.WriteLine($"Unknown prompt '{version}'. Use {string.Join(", ", MatchPrompts.All.Select(p => p.Version))}.");
+        return 2;
+    }
+    prompt = chosen;
+}
+
+// Every call the model makes is counted here, so each case's tokens and time can be recorded.
+var usage = new LlmUsageRecorder();
 
 ILlmClient? llm = null;
 IRequirementMatcher matcher;
@@ -59,7 +80,7 @@ switch (engine)
                 return 2;
             }
             var fallback = new OpenAiCompatibleOptions { BaseUrl = baseUrl.TrimEnd('/') + "/", Model = model, ApiKey = apiKey };
-            llm = new OpenAiCompatibleClient(http, Options.Create(new LlmOptions { Fallback = fallback }), new LlmUsageRecorder(), NullLogger<OpenAiCompatibleClient>.Instance);
+            llm = new OpenAiCompatibleClient(http, Options.Create(new LlmOptions { Fallback = fallback }), usage, NullLogger<OpenAiCompatibleClient>.Instance);
         }
         else
         {
@@ -70,9 +91,9 @@ switch (engine)
             }
             var options = new LlmOptions { ApiKey = apiKey };
             if (!string.IsNullOrWhiteSpace(model)) options.Model = model;
-            llm = new GeminiClient(http, Options.Create(options), new LlmUsageRecorder(), NullLogger<GeminiClient>.Instance);
+            llm = new GeminiClient(http, Options.Create(options), usage, NullLogger<GeminiClient>.Instance);
         }
-        matcher = new LlmRequirementMatcher(llm);
+        matcher = new LlmRequirementMatcher(llm, prompt: prompt);
         break;
     default:
         Console.Error.WriteLine($"Unknown engine '{engine}'. Use keyword or model.");
@@ -101,13 +122,27 @@ var tally = new Tally(statuses);
 var unquoted = new Tally(statuses);
 var quoting = false;
 var perCase = new List<(string Name, string Result)>();
+var promptName = llm is null ? "none" : prompt.Version;
+RunRecord? record = null;
+try
+{
+    if (recordPath is not null) record = RunRecord.Load(recordPath, matcher.EngineName, promptName);
+}
+catch (InvalidOperationException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 2;
+}
 
 Console.WriteLine($"Engine: {matcher.EngineName}");
+if (llm is not null) Console.WriteLine($"Prompt: {prompt.Version}");
+if (record is { Cases.Count: > 0 }) Console.WriteLine($"Already recorded: {record.Cases.Count} cases, which are skipped");
 Console.WriteLine();
 Console.WriteLine($"{"Case",-30} Correct");
 
 foreach (var (caseFile, evalCase) in cases)
 {
+    if (record is not null && record.Cases.Any(done => done.Case == caseFile)) continue;
     var requirements = evalCase.Requirements
         .Select((r, index) => new Requirement($"R{index + 1}", r.Text, r.Importance, null))
         .ToList();
@@ -116,9 +151,24 @@ foreach (var (caseFile, evalCase) in cases)
 
     // The same path an analysis takes: the matcher proposes, the validator decides.
     IReadOnlyList<ProposedMatch> proposed;
+    var before = usage.Summarise();
     try
     {
         proposed = await WithRetriesAsync(() => matcher.MatchAsync(requirements, resume, facts, CancellationToken.None));
+    }
+    catch (LlmAnswerException ex)
+    {
+        // The model answered with nothing usable. The app would fall back to keywords; here
+        // every requirement of the case counts as wrong, so a model that often fails shows it.
+        tally.AddUnanswered(requirements.Count);
+        Console.WriteLine($"{evalCase.Name,-30} no usable answer: {ex.Message}");
+        perCase.Add((evalCase.Name, $"no usable answer: {ex.Message}"));
+        if (record is not null)
+        {
+            record.Cases.Add(new CaseResult(caseFile, 0, requirements.Count, 0, 0, 0, 0, 0, 0, 0, NoAnswer: true));
+            record.Save(recordPath!);
+        }
+        continue;
     }
     catch (LlmUnavailableException ex)
     {
@@ -129,6 +179,19 @@ foreach (var (caseFile, evalCase) in cases)
     }
     var verdicts = EvidenceValidator.Validate(requirements, proposed, resume, facts);
     var (correct, misses) = tally.Add(evalCase.Requirements, verdicts);
+    if (record is not null)
+    {
+        var one = new Tally(statuses);
+        one.Add(evalCase.Requirements, verdicts);
+        var after = usage.Summarise();
+        record.Cases.Add(new CaseResult(
+            caseFile, one.Right, one.Total, one.Unsupported, one.CitedLines, one.RelevantLines,
+            (after?.Calls ?? 0) - (before?.Calls ?? 0),
+            (after?.InputTokens ?? 0) - (before?.InputTokens ?? 0),
+            (after?.OutputTokens ?? 0) - (before?.OutputTokens ?? 0),
+            (after?.DurationMs ?? 0) - (before?.DurationMs ?? 0)));
+        record.Save(recordPath!);
+    }
 
     quoting |= proposed.Any(match => match.Quotes is not null);
     var lineNumbersOnly = proposed
@@ -148,6 +211,7 @@ var accuracy = tally.Accuracy;
 Console.WriteLine();
 Console.WriteLine($"Accuracy: {tally.Right}/{tally.Total} ({accuracy:P1})");
 Console.WriteLine($"Unsupported claims: {tally.Unsupported} (verdict proven or partly proven, label missing)");
+if (tally.Unanswered > 0) Console.WriteLine($"No usable answer: {tally.Unanswered} requirements, counted as wrong");
 Console.WriteLine($"Evidence lines: {tally.Evidence}");
 if (quoting)
 {
@@ -195,6 +259,26 @@ if (accuracy < minAccuracy)
 }
 return 0;
 
+// The table and chart for the README, from every file --record wrote in evals/results.
+int WriteComparison()
+{
+    var folder = Option("--results") ?? Path.Combine("evals", "results");
+    var prices = JsonSerializer.Deserialize<PriceList>(File.ReadAllText(Option("--prices") ?? Path.Combine("evals", "prices.json")), ApiJson.Options)!;
+    var setSize = int.Parse(Option("--set-size") ?? "10", CultureInfo.InvariantCulture);
+    var records = Directory.GetFiles(folder, "*.json")
+        .Select(path => JsonSerializer.Deserialize<RunRecord>(File.ReadAllText(path), ApiJson.Options)!);
+    var promptOrder = MatchPrompts.All.Select(p => p.Version).ToList();
+    var rows = Comparison.Rows(records, prices, promptOrder);
+
+    var table = Comparison.Markdown(rows, prices, setSize);
+    File.WriteAllText(Path.Combine(folder, "comparison.md"), table);
+    File.WriteAllText(Path.Combine(folder, "comparison.svg"), Comparison.Chart(rows, promptOrder));
+    Console.Write(table);
+    Console.WriteLine();
+    Console.WriteLine($"Wrote comparison.md and comparison.svg in {folder}.");
+    return 0;
+}
+
 async Task<int> EvaluateExtractionAsync()
 {
     IRequirementExtractor extractor = llm is null ? new KeywordRequirementExtractor() : new LlmRequirementExtractor(llm);
@@ -239,7 +323,8 @@ static async Task<T> WithRetriesAsync<T>(Func<Task<T>> call)
         {
             return await call();
         }
-        catch (LlmUnavailableException) when (attempt < 4)
+        // An unusable answer is not retried: the app does not retry it either.
+        catch (LlmUnavailableException ex) when (ex is not LlmAnswerException && attempt < 4)
         {
             await Task.Delay(TimeSpan.FromSeconds(5 * attempt));
         }
@@ -269,10 +354,15 @@ class Tally(MatchStatus[] statuses)
     public Dictionary<MatchStatus, Dictionary<MatchStatus, int>> Confusion { get; } =
         statuses.ToDictionary(expected => expected, _ => statuses.ToDictionary(predicted => predicted, _ => 0));
 
-    private int _citedLines;
-    private int _relevantLines;
+    public int CitedLines { get; private set; }
+    public int RelevantLines { get; private set; }
 
-    public int Total => Confusion.Values.Sum(row => row.Values.Sum());
+    /// <summary>Requirements of cases the model gave no usable answer for; each counts as wrong.</summary>
+    public int Unanswered { get; private set; }
+
+    public void AddUnanswered(int requirements) => Unanswered += requirements;
+
+    public int Total => Confusion.Values.Sum(row => row.Values.Sum()) + Unanswered;
     public int Right => statuses.Sum(status => Confusion[status][status]);
     public double Accuracy => Total == 0 ? 0 : (double)Right / Total;
 
@@ -281,9 +371,9 @@ class Tally(MatchStatus[] statuses)
     public int Unsupported => Confusion[MatchStatus.Missing][MatchStatus.Confirmed] + Confusion[MatchStatus.Missing][MatchStatus.Partial];
 
     /// <summary>Of the lines cited for requirements that are met, how many show the requirement.</summary>
-    public string Evidence => _citedLines == 0
+    public string Evidence => CitedLines == 0
         ? "none cited"
-        : $"{_relevantLines}/{_citedLines} ({(double)_relevantLines / _citedLines:P1}) of the lines cited for a met requirement show it";
+        : $"{RelevantLines}/{CitedLines} ({(double)RelevantLines / CitedLines:P1}) of the lines cited for a met requirement show it";
 
     /// <summary>Counts one case: the verdicts that are right, and a note on each wrong verdict or wrong line.</summary>
     public (int Correct, List<string> Misses) Add(LabelledRequirement[] labels, IReadOnlyList<RequirementMatch> verdicts)
@@ -301,8 +391,8 @@ class Tally(MatchStatus[] statuses)
             // met at least in part; a wrong verdict is already counted above.
             if (label.Evidence is { } relevant && label.Expected != MatchStatus.Missing && verdict.Status != MatchStatus.Missing)
             {
-                _citedLines += verdict.ResumeLines.Count;
-                _relevantLines += verdict.ResumeLines.Count(relevant.Contains);
+                CitedLines += verdict.ResumeLines.Count;
+                RelevantLines += verdict.ResumeLines.Count(relevant.Contains);
                 foreach (var line in verdict.ResumeLines.Where(line => !relevant.Contains(line)))
                     misses.Add($"    {label.Text}: cites line {line}, which does not show it.");
             }

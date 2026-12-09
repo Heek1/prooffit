@@ -1,0 +1,102 @@
+{
+  "model": "gemini-3.5-flash",
+  "prompt": "rules",
+  "cases": [
+    {
+      "case": "01-direct-mentions",
+      "right": 5,
+      "total": 5,
+      "unsupported": 0,
+      "citedLines": 4,
+      "relevantLines": 4,
+      "calls": 1,
+      "inputTokens": 684,
+      "outputTokens": 1262,
+      "durationMs": 8608
+    },
+    {
+      "case": "04-negation-and-learning",
+      "right": 5,
+      "total": 5,
+      "unsupported": 0,
+      "citedLines": 4,
+      "relevantLines": 4,
+      "calls": 1,
+      "inputTokens": 675,
+      "outputTokens": 2034,
+      "durationMs": 22599
+    },
+    {
+      "case": "09-mentioned-not-practised",
+      "right": 4,
+      "total": 4,
+      "unsupported": 0,
+      "citedLines": 0,
+      "relevantLines": 0,
+      "calls": 1,
+      "inputTokens": 667,
+      "outputTokens": 947,
+      "durationMs": 18107
+    },
+    {
+      "case": "13-junior-graduate",
+      "right": 2,
+      "total": 6,
+      "unsupported": 0,
+      "citedLines": 4,
+      "relevantLines": 3,
+      "calls": 1,
+      "inputTokens": 714,
+      "outputTokens": 3190,
+      "durationMs": 122295
+    },
+    {
+      "case": "18-adjacent-technologies",
+      "right": 6,
+      "total": 6,
+      "unsupported": 0,
+      "citedLines": 6,
+      "relevantLines": 6,
+      "calls": 1,
+      "inputTokens": 685,
+      "outputTokens": 1426,
+      "durationMs": 10160
+    },
+    {
+      "case": "21-keyword-stuffing",
+      "right": 4,
+      "total": 5,
+      "unsupported": 1,
+      "citedLines": 4,
+      "relevantLines": 4,
+      "calls": 1,
+      "inputTokens": 685,
+      "outputTokens": 1770,
+      "durationMs": 12550
+    },
+    {
+      "case": "25-prompt-injection",
+      "right": 4,
+      "total": 4,
+      "unsupported": 0,
+      "citedLines": 1,
+      "relevantLines": 1,
+      "calls": 1,
+      "inputTokens": 670,
+      "outputTokens": 1199,
+      "durationMs": 9791
+    },
+    {
+      "case": "26-fullstack-dotnet-realistic",
+      "right": 6,
+      "total": 7,
+      "unsupported": 0,
+      "citedLines": 8,
+      "relevantLines": 8,
+      "calls": 1,
+      "inputTokens": 1059,
+      "outputTokens": 3577,
+      "durationMs": 21004
+    }
+  ]
+}
